@@ -3,7 +3,7 @@
 	"description": "Kirby Tiptap",
 	"license": "MIT",
 	"type": "kirby-plugin",
-	"version": "1.4.0",
+	"version": "1.4.1",
 	"authors": [
 		{
 			"name": "Thomas Günther",
@@ -25,6 +25,11 @@
 	"config": {
 		"allow-plugins": {
 			"getkirby/composer-installer": true
+		}
+	},
+	"extra": {
+		"kirby": {
+			"compatible": "^5.0"
 		}
 	}
 }
