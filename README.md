@@ -173,6 +173,18 @@ $id = Str::slug(Str::unhtml($content));
 echo Html::tag('h' . (int)($attrs['level'] ?? 1), [$content, Html::a('#' . $id, '#')], ['id' => $id]);
 ```
 
+### Converting existing content
+
+After changing a field's `format`, convert the stored content with the [Kirby CLI](https://github.com/getkirby/cli). Back up your content first, and check the result with a dry run:
+
+```sh
+kirby tiptap:convert --dry-run
+kirby tiptap:convert
+
+# only one page and its children
+kirby tiptap:convert --page blog
+```
+
 ## Options
 
 The field also takes Kirby's usual field options, such as `required`, `placeholder` and `maxlength`.
@@ -229,6 +241,15 @@ window.kirbyTiptap.registry.shortcuts.push({
 ```
 
 Add `signature` to a field's `buttons`. Shortcuts work in every field that has the button for their command.
+
+Buttons can also have:
+
+| Option | Does |
+| --- | --- |
+| `activeCheck` | Shows the button as active when it returns `true`, e.g. `({ editor }) => editor.isActive("bold")` |
+| `disabledCheck` | Disables the button when it returns `true` |
+| `shortcut` | Shows a shortcut in the tooltip, e.g. `"Mod-Shift-H"`. Register the shortcut itself as above |
+| `dropdown` | Opens a menu. Returns an array of `{ label, icon, click }` |
 
 ### Tiptap extensions
 
