@@ -228,7 +228,7 @@ window.kirbyTiptap.registry.shortcuts.push({
 });
 ```
 
-Add `signature` to a field's `buttons`. Shortcuts work in every field.
+Add `signature` to a field's `buttons`. Shortcuts work in every field that has the button for their command.
 
 ### Tiptap extensions
 

@@ -13,9 +13,8 @@
  *     - italic
  *     - callout
  *
- * Note: Custom nodes are rendered in the Panel editor but tiptapText()
- * won't render them on the frontend unless you add a matching snippet
- * in site/snippets/tiptap/callout.php.
+ * Note: Custom nodes need a snippet to render on the frontend. This
+ * example registers its own in snippets/callout.php.
  */
 (function () {
 	window.kirbyTiptap = window.kirbyTiptap || {};

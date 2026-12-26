@@ -4,7 +4,7 @@
  * Registers Mod-Shift-H to insert a horizontal rule.
  * No Tiptap knowledge needed — just use editor.chain()...run().
  *
- * The shortcut works in all tiptap fields. No blueprint changes needed.
+ * The shortcut works in all tiptap fields with a horizontalRule button.
  * Return true from the command to indicate the shortcut was handled.
  */
 (function () {
