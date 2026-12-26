@@ -4,8 +4,8 @@
 	"toolbar.button.blockquote": "Zitat",
 	"toolbar.button.taskList": "Aufgabenliste",
 	"upload.error.disabled": "Datei-Uploads sind für dieses Feld nicht aktiviert",
-	"upload.error.noData": "Keine Dateien vom Upload erhalten",
+	"upload.error.noData": "Es wurden keine Dateien hochgeladen",
 	"upload.error.failed": "Upload fehlgeschlagen",
-	"navigate.error": "Diese Referenz konnte nicht geöffnet werden",
+	"navigate.error": "Das Linkziel konnte nicht geöffnet werden",
 	"kirbytag.missing": "Nicht gefunden"
 }
