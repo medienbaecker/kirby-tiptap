@@ -114,7 +114,7 @@
 					const issues = editor.storage.headingOrder?.issues ?? [];
 					const text = issues.length === 0
 						? "No heading order issues found."
-						: issues.map((i) => "- " + i).join("<br>");
+						: issues.join(", ");
 
 					window.panel.dialog.open({
 						component: "k-text-dialog",
