@@ -113,7 +113,8 @@ export function useEditor(
 
 		return buttons
 			.filter((btn) => !blockElements.includes(buttonName(btn)))
-			.filter((btn, i, arr) => btn !== "|" || (i !== 0 && i !== arr.length - 1 && arr[i + 1] !== "|"));
+			.filter((btn, i, arr) => btn !== "|" || (i !== arr.length - 1 && arr[i + 1] !== "|"))
+			.filter((btn, i) => btn !== "|" || i !== 0);
 	});
 
 	/**
