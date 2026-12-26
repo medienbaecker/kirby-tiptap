@@ -44,8 +44,7 @@ class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 
 	protected bool|null $spellcheck = true;
 
-	protected mixed $loadedValue = null;
-	protected mixed $sourceValue = null;
+	protected array $sources = [];
 
 	public function api(): array
 	{
@@ -128,9 +127,8 @@ class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 	{
 		$loaded = Field::load($value, $this->format(), $this->inline(), $this->buttons(), $this->kirby());
 
-		if ($loaded !== $value) {
-			$this->loadedValue = $loaded;
-			$this->sourceValue = $value;
+		if ($loaded !== $value && json_decode($value) === null) {
+			$this->sources[$loaded] = $value;
 		}
 
 		return parent::fill($loaded);
@@ -207,11 +205,7 @@ class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 
 	public function toStoredValue(): mixed
 	{
-		if ($this->loadedValue !== null && $this->value === $this->loadedValue) {
-			return $this->sourceValue;
-		}
-
-		return Field::store(
+		return $this->sources[$this->toFormValue()] ?? Field::store(
 			$this->toFormValue(),
 			$this->format(),
 			$this->inline(),
