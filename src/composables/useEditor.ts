@@ -2,7 +2,7 @@ import { shallowRef, computed, onUnmounted, type Ref, type ComputedRef } from "v
 import { Editor } from "@tiptap/vue-3";
 import type { AnyExtension } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
-import type { Schema, Slice } from "@tiptap/pm/model";
+import type { Node as ProseMirrorNode, Schema, Slice } from "@tiptap/pm/model";
 import {
 	SoftHyphenCharacter,
 	NonBreakingSpaceCharacter,
@@ -41,6 +41,7 @@ interface EditorProps extends RegistryField {
 	format?: "json" | "markdown";
 	kirbytagAttributes?: KirbytagsMap;
 	label: string;
+	required?: boolean;
 	spellcheck?: boolean;
 	disabled?: boolean;
 	kirbytags?: boolean;
@@ -186,6 +187,9 @@ export function useEditor(
 					taskList,
 					taskItem.configure({
 						nested: true,
+						a11y: {
+							checkboxLabel: (node: ProseMirrorNode) => node.textContent || window.panel.t("tiptap.toolbar.button.taskList"),
+						},
 					})
 				);
 			}
@@ -224,6 +228,8 @@ export function useEditor(
 						String(props.spellcheck)
 					);
 					editorInstance.view.dom.setAttribute("aria-label", props.label);
+					editorInstance.view.dom.setAttribute("aria-required", String(props.required));
+					editorInstance.view.dom.setAttribute("aria-readonly", String(props.disabled));
 					onEditorCreate(editorInstance as unknown as Editor);
 				},
 				onUpdate: ({ editor: editorInstance }) =>

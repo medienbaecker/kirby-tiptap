@@ -83,6 +83,7 @@ export default {
 
 		watch(() => props.disabled, (disabled) => {
 			editor.value?.setEditable(!disabled, false)
+			editor.value?.view.dom.setAttribute('aria-readonly', String(disabled))
 		})
 
 		const eventHandlers = {
