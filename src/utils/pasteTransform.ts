@@ -40,6 +40,20 @@ const hasRule = (node: Node): boolean =>
 
 const isBlank = (node: Node): boolean => !/\S/.test(node.textContent || "") && !hasRule(node);
 
+const BLOCK_SIBLINGS = "p, div, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, table, pre, hr";
+
+const endsLine = (node: Node | null): boolean =>
+	node === null || (node instanceof Element && node.matches(BLOCK_SIBLINGS));
+
+const skipBlanks = (node: Node | null, next: (node: Node) => Node | null): Node | null => {
+	while (node && node.nodeType === Node.TEXT_NODE && isBlank(node)) node = next(node);
+	return node;
+};
+
+const isBlankLine = (first: Node, last: Node): boolean =>
+	endsLine(skipBlanks(first.previousSibling, (node) => node.previousSibling)) &&
+	endsLine(skipBlanks(last.nextSibling, (node) => node.nextSibling));
+
 function findBreakRun(doc: Document): [Element, Node] | null {
 	for (const br of Array.from(doc.body.querySelectorAll("br"))) {
 		if (br.closest("pre, code") || (br.previousSibling && isBreak(br.previousSibling))) {
@@ -55,7 +69,7 @@ function findBreakRun(doc: Document): [Element, Node] | null {
 			}
 		}
 
-		if (breaks > 1) {
+		if (breaks > 1 || isBlankLine(br, last)) {
 			return [br, last];
 		}
 	}
