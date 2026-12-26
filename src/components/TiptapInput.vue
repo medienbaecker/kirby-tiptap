@@ -361,6 +361,11 @@ export default {
 	background: transparent;
 }
 
+.tiptap .k-tiptap-pill::selection,
+.tiptap .k-tiptap-pill *::selection {
+	background: transparent;
+}
+
 .tiptap .tiptap-selection:not(.tiptap-kirbytag) {
 	background: var(--tiptap-selection);
 }

@@ -33,7 +33,6 @@ export default {
 	-webkit-box-decoration-break: clone;
 	box-decoration-break: clone;
 	overflow-wrap: anywhere;
-	user-select: none;
 }
 
 .k-tiptap-pill[data-theme] {
