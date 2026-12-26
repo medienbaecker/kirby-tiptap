@@ -10,17 +10,21 @@ import type { TiptapDocument } from "../types";
  */
 export function processPlainTextParagraphs(text: string): TiptapDocument | null {
 	// Only process plain text strings that contain double line breaks
-	if (typeof text !== "string" || !text.includes("\n\n")) {
-		return null;
-	}
+	if (typeof text !== "string") return null;
 
-	const paragraphs = text
+	const normalized = text.replace(/\r\n?/g, "\n");
+	if (!normalized.includes("\n\n")) return null;
+
+	const paragraphs = normalized
 		.split(/\n{2,}/) // Split on 2+ newlines
 		.map(text => text.trim())
 		.filter(Boolean) // Remove empty strings
 		.map(text => ({
 			type: "paragraph" as const,
-			content: [{ type: "text" as const, text }]
+			content: text.split("\n").flatMap((line, index) => [
+				...(index ? [{ type: "hardBreak" as const }] : []),
+				...(line ? [{ type: "text" as const, text: line }] : []),
+			])
 		}));
 
 	return {
