@@ -197,7 +197,7 @@ export const getTagEditingContext = (
 		return { isEditing: false };
 	}
 
-	const selectedText = state.doc.textBetween(from, to).trim();
+	const selectedText = state.doc.textBetween(from, to, " ").trim();
 
 	const tags = findKirbyTagRanges(selectedText).length;
 	if (tags > 1) return { isEditing: false, selectedText };

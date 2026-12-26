@@ -45,11 +45,11 @@ export function createPasteHandler(
 
 		const selection = view.state.selection;
 		const selectedText = !selection.empty
-			? view.state.doc.textBetween(selection.from, selection.to)
+			? view.state.doc.textBetween(selection.from, selection.to, "\n")
 			: "";
 
 		// Selected text with link Kirbytag generation
-		if (selectedText) {
+		if (selectedText && !selectedText.includes("\n") && validateInput(selectedText, allowedTypes).type === "unknown") {
 			const validation = validateInput(plainText, allowedTypes);
 			if (validation.type !== "unknown") {
 				const { type, mainValue } = splitHref(validation.href);
