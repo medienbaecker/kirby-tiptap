@@ -28,33 +28,10 @@
 	window.kirbyTiptap.registry.extensions.push({
 		name: "codeBlock",
 
-		create({ tiptap }) {
-			var { Node, mergeAttributes } = tiptap.core;
+		create({ tiptap, extensions }) {
+			var { mergeAttributes } = tiptap.core;
 
-			return Node.create({
-				name: "codeBlock",
-				group: "block",
-				content: "text*",
-				marks: "",
-				code: true,
-				defining: true,
-
-				addAttributes() {
-					return {
-						language: {
-							default: null,
-							parseHTML: (el) => {
-								var match = (el.querySelector("code")?.className || "").match(/language-(\w+)/);
-								return match ? match[1] : null;
-							},
-						},
-					};
-				},
-
-				parseHTML() {
-					return [{ tag: "pre", preserveWhitespace: "full" }];
-				},
-
+			return extensions.codeBlock.extend({
 				renderHTML({ node, HTMLAttributes }) {
 					var lang = node.attrs.language;
 					return [
@@ -64,20 +41,9 @@
 					];
 				},
 
-				addCommands() {
-					return {
-						setCodeBlock: (attrs) => ({ commands }) => {
-							return commands.setNode(this.name, attrs);
-						},
-						toggleCodeBlock: (attrs) => ({ commands }) => {
-							return commands.toggleNode(this.name, "paragraph", attrs);
-						},
-					};
-				},
-
 				addKeyboardShortcuts() {
 					return {
-						"Mod-Alt-c": () => this.editor.commands.toggleCodeBlock(),
+						...this.parent?.(),
 						Tab: () => {
 							if (!this.editor.isActive("codeBlock")) return false;
 							this.editor.commands.insertContent("\t");

@@ -62,18 +62,18 @@
 						setColumns:
 							() =>
 							({ state, tr, dispatch }) => {
-								const { $from, $to } = state.selection;
+								const { $from, to } = state.selection;
 								const { columns, column, paragraph } = state.schema.nodes;
 
-								const startBlock = $from.node(1);
-								const startPos = $from.before(1);
-								const endBlock = $to.node(1);
+								const index = $from.index(0);
+								const startBlock = state.doc.child(index);
+								const startPos = $from.posAtIndex(index, 0);
+								const startEnd = startPos + startBlock.nodeSize;
 
 								// Two+ blocks selected → first two become columns
-								if (startBlock !== endBlock) {
-									const $second = tr.doc.resolve($from.after(1) + 1);
-									const secondBlock = $second.node(1);
-									const secondEnd = $second.after(1);
+								if (to > startEnd) {
+									const secondBlock = state.doc.child(index + 1);
+									const secondEnd = startEnd + secondBlock.nodeSize;
 
 									const node = columns.create(null, [
 										column.create(null, [startBlock]),
@@ -99,7 +99,7 @@
 								]);
 
 								if (dispatch) {
-									tr.replaceWith(startPos, $from.after(1), node);
+									tr.replaceWith(startPos, startEnd, node);
 									tr.setSelection(
 										state.selection.constructor.near(
 											tr.doc.resolve(startPos + 2),

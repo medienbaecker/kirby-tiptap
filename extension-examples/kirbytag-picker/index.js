@@ -128,7 +128,7 @@
 			}
 
 			openPicker({ tag: schemas[0].name }, "Insert", (tagString) =>
-				editor.chain().focus().insertContent(tagString).run()
+				editor.chain().focus().insertContent({ type: "text", text: tagString }).run()
 			);
 		},
 	});
