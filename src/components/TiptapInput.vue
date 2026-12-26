@@ -383,6 +383,7 @@ export default {
 
 .tiptap-kirbytag-in-selection .k-tiptap-pill {
 	--pill-color-back: var(--tiptap-selection);
+	outline: 2px solid transparent;
 }
 
 .tiptap-kirbytag-in-selection .k-tiptap-pill-start::after {
@@ -422,6 +423,10 @@ export default {
 	50% {
 		visibility: hidden;
 	}
+}
+
+.tiptap img.ProseMirror-separator {
+	position: absolute;
 }
 
 /* Gap cursor */
