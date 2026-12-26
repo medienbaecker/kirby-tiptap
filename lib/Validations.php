@@ -21,6 +21,7 @@ class Validations
 		return [
 			'minlength' => function ($value) {
 				if (
+					$this->isEmptyValue($value) === false &&
 					$this->minlength &&
 					Validations::measure($value, $this->buttons()) < $this->minlength
 				) {
