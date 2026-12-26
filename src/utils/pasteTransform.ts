@@ -16,7 +16,8 @@ export function transformLinksToKirbyTags(html: string, tags?: KirbytagsMap): st
 
 		if (
 			!href ||
-			href === "#" ||
+			!text ||
+			/^#(_|$|sdfootnote|sdendnote)/.test(href) ||
 			/^(javascript|data):/i.test(href) ||
 			isBareUrlAnchor(href, text)
 		) {
