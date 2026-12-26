@@ -105,6 +105,8 @@ class MarkdownSerializer
 
 	private const KIRBYTAG = '!(?=[^\]])(?=\([a-z0-9_-]+:)(\((?:[^()]+|(?1))*+\))!is';
 
+	private const LEADING_MEDIA = '!^\s*(?=\((?:image|video):)(\((?:[^()]+|(?1))*+\))!is';
+
 	public static function serialize(array $doc, ?array $kirbytags, bool $inline, array $buttons, array $options): ?string
 	{
 		if ($inline) {
@@ -112,6 +114,9 @@ class MarkdownSerializer
 		}
 
 		$doc = static::transform($doc);
+		if ($inline === false && $options['extra'] === false) {
+			$doc = static::splitAfterMedia($doc);
+		}
 		$protected = static::protect($doc, $kirbytags);
 
 		$markdown = static::renderInline($protected['content'] ?? [], $protected, "\n\n");
@@ -420,6 +425,70 @@ class MarkdownSerializer
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Images and videos at the start of a line become HTML blocks,
+	 * which keep Markdown from parsing the text after them
+	 */
+	private static function splitAfterMedia(array $node): array
+	{
+		$content = [];
+		foreach ($node['content'] ?? [] as $child) {
+			if (($child['type'] ?? null) === 'paragraph') {
+				array_push($content, ...static::splitParagraphAfterMedia($child));
+			} else {
+				$content[] = static::splitAfterMedia($child);
+			}
+		}
+		return isset($node['content']) ? [...$node, 'content' => $content] : $node;
+	}
+
+	private static function splitParagraphAfterMedia(array $paragraph): array
+	{
+		$nodes = $paragraph['content'] ?? [];
+		$lineStart = true;
+		$afterMedia = false;
+
+		foreach ($nodes as $index => $node) {
+			if (($node['type'] ?? null) === 'hardBreak') {
+				$lineStart = true;
+				continue;
+			}
+
+			$text = $node['text'] ?? '';
+			$offset = 0;
+			$marked = array_diff(array_column($node['marks'] ?? [], 'type'), ['kirbytagRaw']) !== [];
+			while ($lineStart && $marked === false && preg_match(self::LEADING_MEDIA, substr($text, $offset), $match) === 1) {
+				$offset += strlen($match[0]);
+				$afterMedia = true;
+			}
+
+			$rest = ltrim(substr($text, $offset));
+			if ($rest === '') {
+				continue;
+			}
+
+			if ($afterMedia) {
+				$before = array_slice($nodes, 0, $index);
+				if ($offset > 0) {
+					$before[] = [...$node, 'text' => rtrim(substr($text, 0, $offset))];
+				}
+				while (($before[array_key_last($before)]['type'] ?? null) === 'hardBreak') {
+					array_pop($before);
+				}
+				$after = [[...$node, 'text' => $rest], ...array_slice($nodes, $index + 1)];
+
+				return [
+					[...$paragraph, 'content' => $before],
+					...static::splitParagraphAfterMedia([...$paragraph, 'content' => $after]),
+				];
+			}
+
+			$lineStart = false;
+		}
+
+		return [$paragraph];
 	}
 
 	private static function rawText(string $text): array
