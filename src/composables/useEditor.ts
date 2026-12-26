@@ -2,7 +2,7 @@ import { shallowRef, computed, onUnmounted, type Ref, type ComputedRef } from "v
 import { Editor } from "@tiptap/vue-3";
 import type { AnyExtension } from "@tiptap/core";
 import type { EditorView } from "@tiptap/pm/view";
-import type { Slice } from "@tiptap/pm/model";
+import type { Schema, Slice } from "@tiptap/pm/model";
 import {
 	SoftHyphenCharacter,
 	NonBreakingSpaceCharacter,
@@ -77,6 +77,17 @@ const buttonName = (btn: ButtonItem): string =>
 /**
  * Composable for Tiptap editor configuration and management
  */
+export function fitsSchema(schema: Schema, content: TiptapDocument | string): boolean {
+	if (typeof content === "string") return true;
+
+	try {
+		schema.nodeFromJSON(content);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 export function useEditor(
 	props: EditorProps,
 	onContentUpdate: (editor: Editor) => void,
@@ -219,13 +230,9 @@ export function useEditor(
 					onContentUpdate(editorInstance as unknown as Editor),
 			});
 
-			if (typeof initialContent === "object") {
-				try {
-					newEditor.schema.nodeFromJSON(initialContent);
-				} catch (error) {
-					newEditor.destroy();
-					throw error;
-				}
+			if (!fitsSchema(newEditor.schema, initialContent)) {
+				newEditor.destroy();
+				throw new Error(`Field "${props.name}": the stored text uses a format that no button or extension provides`);
 			}
 
 			editor.value = newEditor as unknown as Editor;

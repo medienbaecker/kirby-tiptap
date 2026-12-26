@@ -12,7 +12,7 @@ import { EditorContent } from '@tiptap/vue-3'
 import { onMounted, getCurrentInstance, watch, ref } from 'vue'
 import Toolbar from './Toolbar.vue'
 import { props } from './props.js'
-import { useEditor } from '../composables/useEditor'
+import { fitsSchema, useEditor } from '../composables/useEditor'
 import { useContent } from '../composables/useContent'
 import { createPasteHandler, createDropHandler } from '../utils/eventHandlers'
 
@@ -67,7 +67,13 @@ export default {
 
 			lastEmittedJson.value = null
 			const newContent = parseContent(newValue)
-			const { doc, selection } = editor.value.state
+			const { doc, schema, selection } = editor.value.state
+			if (!fitsSchema(schema, newContent)) {
+				editor.value.destroy()
+				createEditor(newContent, eventHandlers)
+				return
+			}
+
 			editor.value.commands.setContent(newContent, { emitUpdate: false })
 			const next = editor.value.state.doc
 			const change = doc.content.findDiffStart(next.content)
@@ -80,12 +86,12 @@ export default {
 			editor.value?.setEditable(!disabled, false)
 		})
 
-		onMounted(() => {
-			const eventHandlers = {
-				handlePaste: createPasteHandler(editor, props.links?.options || ['email', 'url'], instance.proxy.$panel, props.endpoints, props.uploads, props.kirbytagAttributes),
-				handleDrop: createDropHandler(editor, instance.proxy.$panel, instance.proxy.$helper, props.endpoints, props.uploads)
-			}
+		const eventHandlers = {
+			handlePaste: createPasteHandler(editor, props.links?.options || ['email', 'url'], instance.proxy.$panel, props.endpoints, props.uploads, props.kirbytagAttributes),
+			handleDrop: createDropHandler(editor, instance.proxy.$panel, instance.proxy.$helper, props.endpoints, props.uploads)
+		}
 
+		onMounted(() => {
 			const content = parseContent(props.value)
 			createEditor(content, eventHandlers)
 			if (props.autofocus) focus()
