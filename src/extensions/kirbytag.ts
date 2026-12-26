@@ -218,8 +218,8 @@ const selectByDragging = (view: EditorView, event: MouseEvent): boolean => {
 		const next = !paragraphs
 			? TextSelection.between($from, $head)
 			: head < from
-				? TextSelection.between(doc.resolve($from.end()), doc.resolve($head.start()))
-				: TextSelection.between(doc.resolve($from.start()), doc.resolve($head.end()));
+				? TextSelection.between(doc.resolve($from.end()), $head.parent.inlineContent ? doc.resolve($head.start()) : $head)
+				: TextSelection.between(doc.resolve($from.start()), $head.parent.inlineContent ? doc.resolve($head.end()) : $head);
 		if (!selection.eq(next)) view.dispatch(view.state.tr.setSelection(next));
 	};
 	const follow = () => {
