@@ -146,15 +146,7 @@ class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 
 	public function format(): string
 	{
-		$format = $this->format ?? option('medienbaecker.tiptap.format', 'markdown');
-
-		if (in_array($format, ['json', 'markdown'], true) === false) {
-			throw new InvalidArgumentException(
-				message: 'Invalid tiptap format "' . $format . '", expected "json" or "markdown"'
-			);
-		}
-
-		return $format;
+		return $this->format ?? option('medienbaecker.tiptap.format', 'markdown');
 	}
 
 	public function inline(): bool
@@ -186,6 +178,12 @@ class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 
 	public function props(): array
 	{
+		if (in_array($this->format(), ['json', 'markdown'], true) === false) {
+			throw new InvalidArgumentException(
+				message: 'Field "' . $this->name() . '": Invalid tiptap format "' . $this->format() . '", expected "json" or "markdown"'
+			);
+		}
+
 		return [
 			...parent::props(),
 			'kirbytagAttributes' => Field::kirbytagAttributes($this->kirby()),
