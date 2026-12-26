@@ -187,10 +187,10 @@ class MarkdownSerializer
 			}
 			$line = &$lines[array_key_last($lines)];
 			$parts = $node['type'] === 'text'
-				? preg_split('/([ \t]+)/', $node['text'], -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY)
+				? preg_split('/(' . self::WS . '+)/u', $node['text'], -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY)
 				: [null];
 			foreach ($parts as $part) {
-				$piece = $part === null ? $node : ['type' => 'text', 'text' => $part, 'marks' => trim($part) === '' ? [] : $node['marks']];
+				$piece = $part === null ? $node : ['type' => 'text', 'text' => $part, 'marks' => preg_match('/^' . self::WS . '*$/u', $part) === 1 ? [] : $node['marks']];
 				$last = array_key_last($line);
 				if ($last !== null && $piece['type'] === 'text' && $line[$last]['type'] === 'text' && $line[$last]['marks'] === $piece['marks']) {
 					$line[$last]['text'] .= $piece['text'];
@@ -856,7 +856,7 @@ class MarkdownSerializer
 	private static function renderListItem(array $node, ?array $parent, int $index): string
 	{
 		if (($parent['type'] ?? null) === 'orderedList') {
-			$start = (int)($parent['attrs']['start'] ?? 0) ?: 1;
+			$start = (int)($parent['attrs']['start'] ?? 1);
 			$prefix = ($start + $index) . ($parent['_alternate'] ? ') ' : '. ');
 		} else {
 			$prefix = $parent['_alternate'] ? '* ' : '- ';
@@ -876,10 +876,22 @@ class MarkdownSerializer
 				fn ($line) => $width . $line,
 				explode("\n", $childContent)
 			));
-			$output .= (($child['type'] ?? null) === 'paragraph' ? "\n\n" : "\n") . $indented;
+			$output .= (static::needsBlankLine($child, $i === 0 ? $first : $children[$i - 1]) ? "\n\n" : "\n") . $indented;
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Without a blank line, Parsedown reads these as part of the block above
+	 */
+	private static function needsBlankLine(array $node, array $previous): bool
+	{
+		$isList = in_array($node['type'], ['bulletList', 'orderedList'], true);
+
+		return in_array($node['type'], ['paragraph', 'horizontalRule'], true)
+			|| ($node['type'] === 'orderedList' && ($node['attrs']['start'] ?? 1) !== 1)
+			|| ($isList === false && in_array($previous['type'], ['bulletList', 'orderedList'], true));
 	}
 
 	/**
@@ -919,7 +931,7 @@ class MarkdownSerializer
 
 				$before = '';
 				foreach (array_reverse(array_keys($activeMarks)) as $markType) {
-					$before = static::markClosing($markType, $openingModes[$markType] ?? 'markdown') . $before;
+					$before .= static::markClosing($markType, $openingModes[$markType] ?? 'markdown');
 				}
 				$activeMarks = [];
 				$openingModes = [];
