@@ -15,6 +15,12 @@ interface Coordinates {
 	inside?: number;
 }
 
+const isOnlyFileNames = (text: string, files: FileList): boolean => {
+	const names = Array.from(files, (file) => file.name.normalize());
+
+	return text.normalize().split(/[\r\n]+/).every((line) => !line || names.includes(line));
+};
+
 /**
  * Handles paste events in the editor
  */
@@ -31,18 +37,12 @@ export function createPasteHandler(
 		if (!canInsertKirbyTag(view.state)) return false;
 
 		const files = event.clipboardData?.files;
-		if (uploads && files?.length && !event.clipboardData?.getData("text/plain")) {
-			uploadFiles(editorRef, view.state.selection.from, files, endpoints, uploads, panel);
+		const plainText = (event.clipboardData?.getData("text/plain") || "").trim();
+		if (uploads && files?.length && isOnlyFileNames(plainText, files)) {
+			uploadFiles(editorRef, view.state.selection, files, endpoints, uploads, panel);
 			return true;
 		}
 
-		// HTML content
-		const htmlContent = event.clipboardData?.getData("text/html") || "";
-		if (htmlContent.trim()) {
-			return false;
-		}
-
-		const plainText = (event.clipboardData?.getData("text/plain") || "").trim();
 		const selection = view.state.selection;
 		const selectedText = !selection.empty
 			? view.state.doc.textBetween(selection.from, selection.to)
@@ -81,6 +81,12 @@ export function createPasteHandler(
 			}
 		}
 
+		// HTML content
+		const htmlContent = event.clipboardData?.getData("text/html") || "";
+		if (htmlContent.trim()) {
+			return false;
+		}
+
 		// Plain text with double line breaks? Create paragraphs
 		const content = processPlainTextParagraphs(plainText);
 		if (content) {
@@ -106,12 +112,14 @@ export async function handleTextDrop(
 	const pos = coordinates.pos;
 	const prevChar =
 		pos > 0 ? editorRef.value?.state.doc.textBetween(pos - 1, pos) : "";
+	const nextChar = editorRef.value?.state.doc.textBetween(pos, Math.min(pos + 1, editorRef.value.state.doc.content.size));
 	const needsSpace = prevChar && prevChar !== " ";
 
 	// Process dragText through API for UUID conversion
 	let content = await processKirbyTagApi(dragText, endpoints, panel);
 
 	content = needsSpace ? " " + content : content;
+	if (/[\p{L}\p{N}]/u.test(nextChar ?? "")) content += " ";
 
 	editorRef.value
 		?.chain()
@@ -133,7 +141,9 @@ export function createDropHandler(
 	uploads: UploadsConfig | false | undefined
 ): (view: EditorView, event: DragEvent, slice: Slice, moved: boolean) => boolean {
 	return (view, event, slice, moved) => {
-		if (!moved && panel.drag.data) {
+		const isUpload = helper?.isUploadEvent?.(event) === true;
+
+		if (!moved && (panel.drag.type === "text" || isUpload)) {
 			const coordinates = view.posAtCoords({
 				left: event.clientX,
 				top: event.clientY,
@@ -154,7 +164,7 @@ export function createDropHandler(
 					endpoints || null,
 					panel
 				);
-			} else if (helper?.isUploadEvent && helper.isUploadEvent(event) && event.dataTransfer?.files.length) {
+			} else if (event.dataTransfer?.files.length) {
 				uploadFiles(
 					editorRef,
 					coordinates.pos,
@@ -176,7 +186,7 @@ export function createDropHandler(
  */
 function uploadFiles(
 	editorRef: Ref<Editor | null>,
-	position: number,
+	position: number | { from: number; to: number },
 	files: FileList,
 	endpoints: EndpointsConfig | undefined,
 	uploads: UploadsConfig | false | undefined,

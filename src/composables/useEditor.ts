@@ -219,6 +219,11 @@ export function useEditor(
 				editorProps: {
 					handlePaste: eventHandlers.handlePaste,
 					handleDrop: eventHandlers.handleDrop,
+					handleDOMEvents: {
+						dragstart: (view) => {
+							window.addEventListener("drop", () => view.dom.dispatchEvent(new DragEvent("dragend")), { once: true });
+						},
+					},
 					transformPastedHTML: (html: string) =>
 						transformLinksToKirbyTags(splitParagraphsAtBreakRuns(html), props.kirbytagAttributes),
 				},
