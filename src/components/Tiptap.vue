@@ -30,6 +30,10 @@ export default {
 		}
 	},
 
+	watch: {
+		value: { handler: "readText", flush: "post" }
+	},
+
 	mounted() {
 		this.$el.querySelector('label')?.addEventListener('click', this.focus);
 	},
