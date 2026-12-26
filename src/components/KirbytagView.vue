@@ -27,7 +27,8 @@ export default {
 	methods: {
 		select(event) {
 			if (extendsSelection(this.editor.view, event)) return;
-			this.editor.chain().setNodeSelection(this.getPos()).focus(undefined, { scrollIntoView: false }).run();
+			this.editor.commands.setNodeSelection(this.getPos());
+			this.editor.view.focus();
 		},
 
 		edit(event) {
