@@ -78,14 +78,12 @@ class Field
 	 */
 	public static function modelItems(array $tags, ModelWithContent $parent): array
 	{
-		$kirby = $parent->kirby();
 		$items = [];
 
 		foreach ($tags as $text) {
 			$tag   = KirbyTag::parse($text, ['parent' => $parent]);
 			$model = match (true) {
-				Uuid::is($tag->value, 'page') => $kirby->page($tag->value),
-				Uuid::is($tag->value, 'file') => $kirby->file($tag->value),
+				Uuid::is($tag->value, ['page', 'file']) => Uuid::from($tag->value)?->model(lazy: true),
 				$tag->type === 'link', V::url($tag->value) => null,
 				default => $tag->file($tag->value),
 			};
