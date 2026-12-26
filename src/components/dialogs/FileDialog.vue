@@ -32,7 +32,8 @@ export default {
 			type: Object,
 			default: () => ({})
 		},
-		tags: Object
+		tags: Object,
+		tagType: String
 	},
 	emits: ["cancel", "drop", "submit"],
 	data() {
@@ -54,13 +55,15 @@ export default {
 			return [...this.items, this.file].find((item) => item && this.isSelected(item));
 		},
 		tag() {
-			return this.picked ? tagName(this.picked.dragText) : "";
+			if (!this.picked) return "";
+			return this.tagType === "file" ? "file" : tagName(this.picked.dragText);
 		}
 	},
 	methods: {
 		submit() {
 			this.$emit("submit", {
 				file: this.picked,
+				tag: this.tag,
 				values: valuesForTag(this.values, this.tag, this.tags)
 			});
 		}

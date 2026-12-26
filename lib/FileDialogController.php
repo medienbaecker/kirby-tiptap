@@ -30,6 +30,7 @@ class FileDialogController extends FilePickerDialogController
 		$editing = $this->request->get('editing') === 'true';
 		$field   = $this->request->get('field');
 		$values  = $this->request->get('values', '{}');
+		$tagType = $this->request->get('tagType');
 		$props   = parent::props();
 		$id      = $props['value'][0] ?? null;
 		$file    = $id ? $this->find($id) : null;
@@ -40,8 +41,9 @@ class FileDialogController extends FilePickerDialogController
 			'fields'        => $this->fields,
 			'file'          => $file?->isListable() === true ? $this->item($file) : null,
 			'initialValues' => json_decode($values, true) ?: [],
-			'payload'       => ['editing' => $editing, 'field' => $field, 'values' => $values],
+			'payload'       => ['editing' => $editing, 'field' => $field, 'values' => $values, 'tagType' => $tagType],
 			'submitButton'  => $this->i18n($editing ? 'change' : 'insert'),
+			'tagType'       => $tagType,
 			'tags'          => Field::kirbytagAttributes($this->kirby),
 		];
 	}

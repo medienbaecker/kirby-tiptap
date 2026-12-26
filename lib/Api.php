@@ -2,6 +2,7 @@
 
 namespace Medienbaecker\Tiptap;
 
+use Kirby\Cms\File;
 use Kirby\Exception\Exception;
 use Kirby\Text\KirbyTag;
 use Kirby\Uuid\Uuid;
@@ -42,7 +43,7 @@ class Api
 					$uuid = Field::getUuidConfig();
 
 					// Process the KirbyTag to convert UUIDs if needed
-					$processedText = Api::processKirbyTag($kirbyTag, $uuid);
+					$processedText = Api::processKirbyTag($kirbyTag, $uuid, $this->field()->model());
 
 					return ['text' => $processedText];
 				}
@@ -113,7 +114,7 @@ class Api
 	 * Process KirbyTag, converting UUIDs based on configuration
 	 * Uses Kirby's KirbyTag::parse() for proper attribute handling
 	 */
-	public static function processKirbyTag($kirbyTag, $uuid)
+	public static function processKirbyTag($kirbyTag, $uuid, $model)
 	{
 		if (!$kirbyTag) {
 			return $kirbyTag;
@@ -139,7 +140,7 @@ class Api
 			$modified = true;
 		}
 		if (Uuid::is($tag->value, 'file') && !$uuid['files']) {
-			$tag->value = static::convertFileUuidToFilename($tag->value);
+			$tag->value = static::convertFileUuidToFilename($tag->value, $model);
 			$modified = true;
 		}
 
@@ -150,7 +151,7 @@ class Api
 				$modified = true;
 			}
 			if (Uuid::is($value, 'file') && !$uuid['files']) {
-				$tag->attrs[$key] = static::convertFileUuidToFilename($value);
+				$tag->attrs[$key] = static::convertFileUuidToFilename($value, $model);
 				$modified = true;
 			}
 		}
@@ -197,11 +198,15 @@ class Api
 	 * @param string $fileUuid The file UUID (e.g., "file://xyz789")
 	 * @return string The filename or original UUID if conversion fails
 	 */
-	private static function convertFileUuidToFilename($fileUuid)
+	private static function convertFileUuidToFilename($fileUuid, $model)
 	{
 		try {
 			$file = Uuid::from($fileUuid)?->model();
-			return $file ? $file->filename() : $fileUuid;
+			if ($file === null) {
+				return $fileUuid;
+			}
+			$found = static::tagFile($file->filename(), $model);
+			return $found?->is($file) ? $file->filename() : $file->id();
 		} catch (Exception) {
 			// UUID not resolvable — return original reference
 			return $fileUuid;
@@ -256,7 +261,7 @@ class Api
 
 		// File/image/video tags with a filename (has file extension)
 		if (in_array($type, ['image', 'file', 'video']) && preg_match('/\.\w+$/', $reference)) {
-			$file = $model->file($reference);
+			$file = static::tagFile($reference, $model);
 			if ($file) {
 				$parentPath = $file->parent()->panel()->path();
 				return [
@@ -275,6 +280,14 @@ class Api
 		}
 
 		throw new Exception(message: 'Reference could not be resolved');
+	}
+
+	/**
+	 * The file Kirby finds for a filename or id in a KirbyTag of the model
+	 */
+	private static function tagFile(string $reference, $model): File|null
+	{
+		return (new KirbyTag('file', $reference, [], ['parent' => $model]))->file($reference);
 	}
 
 	/**

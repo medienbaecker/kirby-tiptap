@@ -81,6 +81,7 @@ const findFileByReference = async (
 
 const buildTag = async (
 	file: PickedFile,
+	tag: string,
 	fieldValues: Record<string, unknown> | undefined,
 	originalReference: string | null,
 	options: FileDialogOptions
@@ -94,12 +95,12 @@ const buildTag = async (
 		)
 	);
 
-	if (!Object.keys(values).length && !originalReference) return content;
+	if (!Object.keys(values).length && !originalReference && tag === tagName(content)) return content;
 
 	try {
 		const { _type, uuid, href, value, ...attributes } = parseKirbyTag(content, kirbytagAttributes);
 		const reference = originalReference || uuid || href || value || "";
-		content = generateKirbyTag(_type, reference, { ...attributes, ...values });
+		content = generateKirbyTag(tag, reference, { ...attributes, ...values });
 		return Object.keys(values).length
 			? await processKirbyTagApi(content, endpoints, window.panel)
 			: content;
@@ -108,7 +109,7 @@ const buildTag = async (
 	}
 };
 
-const upload = async (editor: Editor, options: FileDialogOptions, files?: FileList): Promise<void> => {
+const upload = async (editor: Editor, options: FileDialogOptions, files?: FileList, range?: { from: number; to: number }): Promise<void> => {
 	const panel = window.panel;
 	const { endpoints = { field: "" }, uploads } = options;
 
@@ -124,7 +125,11 @@ const upload = async (editor: Editor, options: FileDialogOptions, files?: FileLi
 			panel.notification.error(panel.t("tiptap.upload.error.noData"));
 			return;
 		}
-		editor.commands.insertContent({ type: "text", text: tags.join(" ") });
+		if (range) {
+			replaceTag(editor, range, tags.join(" "));
+		} else {
+			editor.commands.insertContent({ type: "text", text: tags.join(" ") });
+		}
 	};
 
 	const uploadOptions = buildUploadOptions(endpoints, uploads, panel, {
@@ -202,6 +207,7 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 		query: {
 			editing: context.isEditing,
 			field: endpoints.field,
+			tagType: initial._type,
 			value,
 			values: JSON.stringify(initialValues),
 		},
@@ -210,8 +216,8 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 				cancelled = true;
 				restoreSelection();
 			},
-			...(options.uploads ? { drop: (files: FileList) => upload(editor, options, files) } : {}),
-			submit: async ({ file, values }: { file?: PickedFile; values: Record<string, unknown> }) => {
+			...(options.uploads ? { drop: (files: FileList) => upload(editor, options, files, context.replaceRange) } : {}),
+			submit: async ({ file, tag, values }: { file?: PickedFile; tag: string; values: Record<string, unknown> }) => {
 				if (!file) {
 					panel.notification.error(panel.t("error.validation.required"));
 					return;
@@ -229,7 +235,7 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 				}
 
 				const unsavable = unsavableValue(
-					tagName(file.dragText),
+					tag,
 					fieldValues,
 					fields,
 					kirbytagAttributes,
@@ -247,7 +253,7 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 					// editing attributes doesn't rewrite filename → UUID
 					const originalReference =
 						context.isEditing && initial.uuid && value[0] === (file.uuid ?? file.id) ? initial.uuid : null;
-					const content = await buildTag(file, fieldValues, originalReference, options);
+					const content = await buildTag(file, tag, fieldValues, originalReference, options);
 
 					if (context.isEditing && context.replaceRange) {
 						replaceTag(editor, context.replaceRange, content);
