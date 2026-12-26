@@ -102,8 +102,12 @@ class Field
 	 */
 	public static function modelTags(mixed $value): array
 	{
-		$doc  = (is_string($value) ? json_decode($value, true) : null) ?? [];
+		$doc  = is_string($value) ? json_decode($value, true) : null;
 		$tags = [];
+
+		if (is_array($doc) === false) {
+			return [];
+		}
 
 		array_walk_recursive($doc, function ($text, $key) use (&$tags) {
 			if ($key === 'text' && is_string($text)) {
@@ -137,7 +141,7 @@ class Field
 
 		return json_encode(
 			$parse($value, $buttons, static::markdownOptions($kirby)),
-			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
 		);
 	}
 
