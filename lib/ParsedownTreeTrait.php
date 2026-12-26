@@ -100,10 +100,14 @@ trait ParsedownTreeTrait
 		if ($Inline === null) {
 			return null;
 		}
+		$source = substr($Excerpt['text'], 0, $Inline['extent']);
+		if (str_contains($source, '](') === false) {
+			return $Inline;
+		}
 		if ($this->isDisabled('link')) {
 			return $this->asSource($Inline, $Excerpt);
 		}
-		$Inline['element']['_src'] = substr($Excerpt['text'], 0, $Inline['extent']);
+		$Inline['element']['_src'] = $source;
 		return $Inline;
 	}
 
@@ -191,6 +195,7 @@ trait ParsedownTreeTrait
 	protected function blockMarkupContinue($Line, array $Block) { return $this->add(parent::blockMarkupContinue($Line, $Block), $Line, $Block); }
 	protected function blockTableContinue($Line, array $Block) { return $this->add(parent::blockTableContinue($Line, $Block), $Line, $Block); }
 	protected function paragraph($Line) { return $this->open(parent::paragraph($Line), $Line); }
+	protected function paragraphContinue($Line, array $Block) { return $this->add(parent::paragraphContinue($Line, $Block), $Line, $Block); }
 
 	// Parsedown looks back at the preceding paragraph, which is the header row
 	protected function blockTable($Line, ?array $Block = null)

@@ -298,9 +298,9 @@ class MarkdownParser
 				$attrs = $element['attributes'] ?? [];
 				unset($attrs['href']);
 				$tag = MarkdownSerializer::linkTag($href, $label, $attrs);
-				$source = $element['_src'] ?? '';
+				$source = $element['_src'] ?? $tag;
 				$out[] = $this->textNode(
-					$label === $href || $this->keepsLabel($tag, $label) || str_ends_with($source, ')') === false ? $tag : $source,
+					$label === $href || $this->keepsLabel($tag, $label) ? $tag : $source,
 					[...$marks, ['type' => 'kirbytagRaw']]
 				);
 				continue;
@@ -315,14 +315,12 @@ class MarkdownParser
 
 	private function keepsLabel(string $tag, string $label): bool
 	{
-		if (str_starts_with($tag, '(link:') === false) {
-			return true;
-		}
+		$parsed = KirbyTag::parse($tag);
 
 		return $label !== ''
 			&& preg_match('/`|!\[|\n/', $label) === 0
 			&& MarkdownSerializer::findKirbyTagRanges($tag) === [[0, strlen($tag)]]
-			&& KirbyTag::parse($tag)->text === $label;
+			&& ($parsed->text ?? $parsed->value) === $label;
 	}
 
 	private function blocks(array $elements): array
