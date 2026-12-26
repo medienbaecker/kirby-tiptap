@@ -34,7 +34,8 @@ export function withRegistry(
 	return [
 		...builtIns.map((extension) => {
 			const replacement = registryExtensions.find((registered) => registered.name === extension.name);
-			return replacement ? replacement.configure(extension.options) : extension;
+			if (!replacement) return extension;
+			return extension === tiptapContext.extensions[extension.name] ? replacement : replacement.configure(extension.options);
 		}),
 		...registryExtensions.filter((registered) => !builtInNames.has(registered.name)),
 	].map((extension) => (options[extension.name] ? extension.configure(options[extension.name]) : extension));
