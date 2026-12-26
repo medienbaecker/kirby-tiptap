@@ -67,7 +67,12 @@ export default {
 
 			lastEmittedJson.value = null
 			const newContent = parseContent(newValue)
+			const { doc, selection } = editor.value.state
 			editor.value.commands.setContent(newContent, { emitUpdate: false })
+			const next = editor.value.state.doc
+			const change = doc.content.findDiffStart(next.content)
+			const moved = change !== null && change < selection.from ? next.content.size - doc.content.size : 0
+			editor.value.commands.setTextSelection(selection.from + moved)
 			isEmpty.value = editor.value.isEmpty
 		})
 
