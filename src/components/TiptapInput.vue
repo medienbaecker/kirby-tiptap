@@ -1,6 +1,6 @@
 <template>
 	<div class="k-tiptap-input-wrapper">
-		<toolbar v-if="editor && !disabled && allowedButtons.length" v-bind="$props" :editor="editor"
+		<toolbar v-if="editor && !disabled && allowedButtons.length" :key="editor.instanceId" v-bind="$props" :editor="editor"
 			:buttons="allowedButtons" />
 		<editor-content :editor="editor" class="k-tiptap-editor-container" :data-empty="isEmpty"
 			:data-placeholder="placeholder" />
@@ -62,18 +62,17 @@ export default {
 		// Watch for external value changes
 		watch(() => props.value, (newValue, oldValue) => {
 			if (newValue === oldValue || newValue === lastEmittedJson.value) return
-			if (!editor.value) return
 			if (props.format === 'markdown' && isCurrentContent(newValue)) return
 
 			lastEmittedJson.value = null
 			const newContent = parseContent(newValue)
-			const { doc, schema, selection } = editor.value.state
-			if (!fitsSchema(schema, newContent)) {
-				editor.value.destroy()
+			if (!editor.value || !fitsSchema(editor.value.schema, newContent)) {
+				editor.value?.destroy()
 				createEditor(newContent, eventHandlers)
 				return
 			}
 
+			const { doc, selection } = editor.value.state
 			editor.value.commands.setContent(newContent, { emitUpdate: false })
 			const next = editor.value.state.doc
 			const change = doc.content.findDiffStart(next.content)
