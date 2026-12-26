@@ -56,7 +56,6 @@ export default {
 					// New configurable format (paragraphClass, etc.)
 					return {
 						type: button.type || 'unknown',
-						className: button.className,
 						icon: button.icon,
 						title: button.title,
 						...button // Spread any additional properties
@@ -102,9 +101,6 @@ export default {
 		getKey(button) {
 			if (button.levels) {
 				return button.type + `-${button.levels.join('-')}`
-			}
-			if (button.className) {
-				return button.type + `-${button.className}`
 			}
 			return button.type
 		},

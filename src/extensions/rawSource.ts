@@ -1,5 +1,4 @@
 import { Mark, Node } from "@tiptap/core";
-import type { JSONContent, MarkdownRendererHelpers } from "@tiptap/core";
 
 const HTML_ATTRS = String.raw`(?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*)?`;
 
@@ -24,9 +23,6 @@ export const KirbytagRaw = Mark.create({
 	renderHTML() {
 		return ["span", 0];
 	},
-
-	renderMarkdown: (node: JSONContent, helpers: MarkdownRendererHelpers) =>
-		helpers.renderChildren(node.content ?? []),
 });
 
 /**
@@ -57,10 +53,6 @@ export const RawMarkdownTable = Node.create({
 	renderHTML() {
 		return ["pre", { "data-raw-source": "" }, 0];
 	},
-
-	renderMarkdown: (node: JSONContent) =>
-		(node.content ?? []).map((child) => child.text ?? "").join("") ||
-		String(node.attrs?.raw ?? ""),
 
 	addKeyboardShortcuts() {
 		const inBlock = () => {

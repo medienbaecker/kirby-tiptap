@@ -67,10 +67,7 @@ export default {
 
 			lastEmittedJson.value = null
 			const newContent = parseContent(newValue)
-			editor.value.commands.setContent(newContent, {
-				emitUpdate: false,
-				...(typeof newContent === 'string' ? { contentType: 'markdown' } : {})
-			})
+			editor.value.commands.setContent(newContent, { emitUpdate: false })
 			isEmpty.value = editor.value.isEmpty
 		})
 

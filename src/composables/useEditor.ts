@@ -199,7 +199,6 @@ export function useEditor(
 			const newEditor = new Editor({
 				content: initialContent,
 				editable: !props.disabled,
-				...(isMarkdown ? { contentType: "markdown" as const } : {}),
 				extensions: withRegistry(builtIns, registryExtensions, props.extensions),
 				editorProps: {
 					handlePaste: eventHandlers.handlePaste,

@@ -132,14 +132,6 @@ export const buttonRegistry = {
 		return registryButtons[name] || coreButtons[name];
 	},
 
-	getAllButtons(): Map<string, ButtonRegistryEntry> {
-		return new Map(Object.entries({ ...coreButtons, ...registryButtons }));
-	},
-
-	hasButton(name: string): boolean {
-		return name in coreButtons || name in registryButtons;
-	},
-
 	registerRegistryButtons(buttons: RegistryButton[]): void {
 		for (const button of buttons) {
 			if (!button.name) {
