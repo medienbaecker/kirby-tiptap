@@ -51,8 +51,8 @@ export const coreButtons = definitions.flatMap(([, button]) =>
 	button ? [button] : []
 );
 
-export function coreExtensions(buttons: string[]): AnyExtension[] {
+export function coreExtensions(buttons: string[], stored: string[] = []): AnyExtension[] {
 	return definitions
-		.filter(([, button]) => !button || buttons.includes(button))
+		.filter(([extension, button]) => !button || buttons.includes(button) || stored.includes(extension.name))
 		.map(([extension]) => extension);
 }

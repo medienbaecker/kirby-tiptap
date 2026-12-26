@@ -132,9 +132,10 @@ export function useEditor(
 			}
 
 			const isMarkdown = props.format === "markdown";
+			const stored = [...JSON.stringify(initialContent).matchAll(/"type":"(\w+)"/g)].map(([, type]) => type);
 
 			const builtIns: AnyExtension[] = [
-				...coreExtensions(allowedButtons.value.map(buttonName)),
+				...coreExtensions(allowedButtons.value.map(buttonName), stored),
 				highlights.configure({
 					kirbytagAttributes: props.kirbytagAttributes,
 					endpoints: props.endpoints,
@@ -167,7 +168,8 @@ export function useEditor(
 			// so stored JSON task lists load and survive saves
 			if (
 				allowedButtons.value.some((btn) => buttonName(btn) === "taskList") ||
-				props.format === "markdown"
+				props.format === "markdown" ||
+				stored.includes("taskList")
 			) {
 				builtIns.push(
 					taskList,
@@ -216,6 +218,15 @@ export function useEditor(
 				onUpdate: ({ editor: editorInstance }) =>
 					onContentUpdate(editorInstance as unknown as Editor),
 			});
+
+			if (typeof initialContent === "object") {
+				try {
+					newEditor.schema.nodeFromJSON(initialContent);
+				} catch (error) {
+					newEditor.destroy();
+					throw error;
+				}
+			}
 
 			editor.value = newEditor as unknown as Editor;
 		} catch (error) {
