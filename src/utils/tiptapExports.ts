@@ -62,7 +62,12 @@ export const tiptapContext: TiptapContext = {
 			KirbytagRaw,
 			LinkDialog,
 			ListItem,
-			ListKeymap,
+			ListKeymap.extend({
+				addKeyboardShortcuts() {
+					const { Tab, ...shortcuts } = this.parent!();
+					return shortcuts;
+				},
+			}),
 			OrderedList,
 			Paragraph,
 			RawSource,
