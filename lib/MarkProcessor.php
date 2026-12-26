@@ -133,7 +133,7 @@ class MarkProcessor
 				$stackTop[] = ['type' => 'text', 'text' => $child['text']];
 			}
 		} else {
-			$node = $child;
+			$node = $this->processNode($child);
 			unset($node['marks']);
 			$stackTop[] = $node;
 		}
