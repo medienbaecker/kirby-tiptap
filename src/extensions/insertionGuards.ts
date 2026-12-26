@@ -231,6 +231,9 @@ export const InsertionGuards = Extension.create<InsertionGuardsOptions>({
 								const markType = newState.schema.marks[name];
 								if (!markType) continue;
 
+								// A tag inside kept source, such as a Markdown link's URL.
+								if (name === "kirbytagRaw" && covered === textNodes) continue;
+
 								// Non-formatting marks are never allowed on a tag.
 								if (!FORMATTING_MARKS.has(name)) {
 									tr.removeMark(from, to, markType);
