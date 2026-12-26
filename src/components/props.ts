@@ -11,6 +11,7 @@ import type {
 import type { ModelItem } from "../utils/items";
 
 export const props = {
+	autofocus: Boolean,
 	name: String,
 	label: String,
 	value: String,

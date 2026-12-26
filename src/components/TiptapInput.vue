@@ -88,6 +88,7 @@ export default {
 
 			const content = parseContent(props.value)
 			createEditor(content, eventHandlers)
+			if (props.autofocus) focus()
 		})
 
 		const focus = () => {
