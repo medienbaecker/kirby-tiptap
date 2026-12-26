@@ -223,6 +223,7 @@ export function useEditor(
 						dragstart: (view) => {
 							window.addEventListener("drop", () => view.dom.dispatchEvent(new DragEvent("dragend")), { once: true });
 						},
+						drop: (view) => !view.editable,
 					},
 					transformPastedHTML: (html: string) =>
 						transformLinksToKirbyTags(splitParagraphsAtBreakRuns(html), props.kirbytagAttributes),
