@@ -523,7 +523,7 @@ class MarkdownSerializer
 		$tag = "({$name}: {$value}";
 
 		if ($text !== '' && $text !== $value && $text !== $href) {
-			$tag .= ' text: ' . preg_replace('/[()]/', '\\\\$0', $text);
+			$tag .= ' text: ' . $text;
 		}
 
 		foreach ($attrs as $key => $attr) {

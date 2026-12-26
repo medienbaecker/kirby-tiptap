@@ -102,7 +102,7 @@ class KirbyTagProcessor
 				if ($parsed !== $part) {
 					// Kirby's file tag escapes underscores in the filename for a
 					// Markdown pass that only happens on markdown values
-					$nodes[] = static::tagNode(str_replace('\_', '_', $parsed), $marks);
+					$nodes[] = static::tagNode(str_replace(['\_', '\(', '\)'], ['_', '(', ')'], $parsed), $marks);
 					continue;
 				}
 			}

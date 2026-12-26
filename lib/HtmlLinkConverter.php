@@ -71,7 +71,9 @@ class HtmlLinkConverter
 			return null;
 		}
 
-		return MarkdownSerializer::linkTag($href, $text);
+		$tag = MarkdownSerializer::linkTag($href, $text);
+
+		return MarkdownSerializer::findKirbyTagRanges($tag) === [[0, strlen($tag)]] ? $tag : null;
 	}
 
 	private static function innerHtml(DOMDocument $dom, string $original): string

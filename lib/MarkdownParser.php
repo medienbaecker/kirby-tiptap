@@ -322,7 +322,7 @@ class MarkdownParser
 		return $label !== ''
 			&& preg_match('/`|!\[|\n/', $label) === 0
 			&& MarkdownSerializer::findKirbyTagRanges($tag) === [[0, strlen($tag)]]
-			&& str_replace(['\\(', '\\)'], ['(', ')'], (string)KirbyTag::parse($tag)->text) === $label;
+			&& KirbyTag::parse($tag)->text === $label;
 	}
 
 	private function blocks(array $elements): array
