@@ -15,8 +15,6 @@ trait ParsedownTreeTrait
 		// An underscore in a tag's URL would otherwise pair into emphasis
 		$this->InlineTypes['('] = ['Kirbytag'];
 		$this->inlineMarkerList .= '(';
-
-		$this->setUrlsLinked(false);
 	}
 
 	public function isDisabled(string $construct): bool
@@ -87,6 +85,28 @@ trait ParsedownTreeTrait
 		return $Inline === null ? null : $this->asSource($Inline, $Excerpt);
 	}
 
+	protected function inlineUrl($Excerpt)
+	{
+		$Inline = parent::inlineUrl($Excerpt);
+		if ($Inline !== null) {
+			$Inline['element'] = ['text' => $Inline['element']['text']];
+		}
+		return $Inline;
+	}
+
+	protected function inlineLink($Excerpt)
+	{
+		$Inline = parent::inlineLink($Excerpt);
+		if ($Inline === null) {
+			return null;
+		}
+		if ($this->isDisabled('link')) {
+			return $this->asSource($Inline, $Excerpt);
+		}
+		$Inline['element']['_src'] = substr($Excerpt['text'], 0, $Inline['extent']);
+		return $Inline;
+	}
+
 	protected function inlineUrlTag($Excerpt)
 	{
 		$Inline = parent::inlineUrlTag($Excerpt);
@@ -133,12 +153,13 @@ trait ParsedownTreeTrait
 		return $this->carry($Block);
 	}
 
-	private function add($Block, $Line)
+	private function add($Block, $Line, $Previous)
 	{
 		if (is_array($Block) === false) {
 			return $Block;
 		}
-		$Block['_src'][] = $Line['body'];
+		$blank = array_fill(0, $Previous['interrupted'] ?? 0, '');
+		$Block['_src'] = [...$Block['_src'], ...$blank, $Line['body']];
 		return $this->carry($Block);
 	}
 
@@ -151,24 +172,24 @@ trait ParsedownTreeTrait
 	}
 
 	protected function blockCode($Line, $Block = null) { return $this->open(parent::blockCode($Line, $Block), $Line); }
-	protected function blockCodeContinue($Line, $Block) { return $this->add(parent::blockCodeContinue($Line, $Block), $Line); }
+	protected function blockCodeContinue($Line, $Block) { return $this->add(parent::blockCodeContinue($Line, $Block), $Line, $Block); }
 	protected function blockCodeComplete($Block) { return $this->carry(parent::blockCodeComplete($Block)); }
 	protected function blockComment($Line) { return $this->open(parent::blockComment($Line), $Line); }
-	protected function blockCommentContinue($Line, array $Block) { return $this->add(parent::blockCommentContinue($Line, $Block), $Line); }
+	protected function blockCommentContinue($Line, array $Block) { return $this->add(parent::blockCommentContinue($Line, $Block), $Line, $Block); }
 	protected function blockFencedCode($Line) { return $this->open(parent::blockFencedCode($Line), $Line); }
-	protected function blockFencedCodeContinue($Line, $Block) { return $this->add(parent::blockFencedCodeContinue($Line, $Block), $Line); }
+	protected function blockFencedCodeContinue($Line, $Block) { return $this->add(parent::blockFencedCodeContinue($Line, $Block), $Line, $Block); }
 	protected function blockFencedCodeComplete($Block) { return $this->carry(parent::blockFencedCodeComplete($Block)); }
 	protected function blockHeader($Line) { return $this->open(parent::blockHeader($Line), $Line); }
 	protected function blockList($Line, ?array $CurrentBlock = null) { return $this->open(parent::blockList($Line, $CurrentBlock), $Line); }
-	protected function blockListContinue($Line, array $Block) { return $this->add(parent::blockListContinue($Line, $Block), $Line); }
+	protected function blockListContinue($Line, array $Block) { return $this->add(parent::blockListContinue($Line, $Block), $Line, $Block); }
 	protected function blockListComplete(array $Block) { return $this->carry(parent::blockListComplete($Block)); }
 	protected function blockQuote($Line) { return $this->open(parent::blockQuote($Line), $Line); }
-	protected function blockQuoteContinue($Line, array $Block) { return $this->add(parent::blockQuoteContinue($Line, $Block), $Line); }
+	protected function blockQuoteContinue($Line, array $Block) { return $this->add(parent::blockQuoteContinue($Line, $Block), $Line, $Block); }
 	protected function blockRule($Line) { return $this->open(parent::blockRule($Line), $Line); }
-	protected function blockSetextHeader($Line, ?array $Block = null) { return $this->add(parent::blockSetextHeader($Line, $Block), $Line); }
+	protected function blockSetextHeader($Line, ?array $Block = null) { return $this->add(parent::blockSetextHeader($Line, $Block), $Line, $Block); }
 	protected function blockMarkup($Line) { return $this->open(parent::blockMarkup($Line), $Line); }
-	protected function blockMarkupContinue($Line, array $Block) { return $this->add(parent::blockMarkupContinue($Line, $Block), $Line); }
-	protected function blockTableContinue($Line, array $Block) { return $this->add(parent::blockTableContinue($Line, $Block), $Line); }
+	protected function blockMarkupContinue($Line, array $Block) { return $this->add(parent::blockMarkupContinue($Line, $Block), $Line, $Block); }
+	protected function blockTableContinue($Line, array $Block) { return $this->add(parent::blockTableContinue($Line, $Block), $Line, $Block); }
 	protected function paragraph($Line) { return $this->open(parent::paragraph($Line), $Line); }
 
 	// Parsedown looks back at the preceding paragraph, which is the header row

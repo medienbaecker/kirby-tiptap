@@ -118,7 +118,7 @@ class TiptapField extends StringField
 	public function fill(mixed $value): static
 	{
 		return parent::fill(
-			Field::load($value, $this->format(), $this->buttons(), $this->kirby())
+			Field::load($value, $this->format(), $this->inline(), $this->buttons(), $this->kirby())
 		);
 	}
 

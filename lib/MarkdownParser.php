@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Medienbaecker\Tiptap;
 
+use Kirby\Text\KirbyTag;
+
 class MarkdownParser
 {
 	private const MARKS = [
@@ -95,7 +97,7 @@ class MarkdownParser
 		if ($headings === false) {
 			$off['heading'] = true;
 		}
-		foreach ([...array_keys(self::BUTTON_NODES), 'bold', 'italic', 'strike', 'code'] as $name) {
+		foreach ([...array_keys(self::BUTTON_NODES), 'bold', 'italic', 'strike', 'code', 'link'] as $name) {
 			if (isset($names[$name]) === false) {
 				$off[self::BUTTON_NODES[$name] ?? $name] = true;
 			}
@@ -295,8 +297,10 @@ class MarkdownParser
 				$label = MarkdownSerializer::linkLabel($this->merge($this->inline($this->resolve($element))));
 				$attrs = $element['attributes'] ?? [];
 				unset($attrs['href']);
+				$tag = MarkdownSerializer::linkTag($href, $label, $attrs);
+				$source = $element['_src'] ?? '';
 				$out[] = $this->textNode(
-					MarkdownSerializer::linkTag($href, $label, $attrs),
+					$label === $href || $this->keepsLabel($tag, $label) || str_ends_with($source, ')') === false ? $tag : $source,
 					[...$marks, ['type' => 'kirbytagRaw']]
 				);
 				continue;
@@ -307,6 +311,18 @@ class MarkdownParser
 			}
 		}
 		return $out;
+	}
+
+	private function keepsLabel(string $tag, string $label): bool
+	{
+		if (str_starts_with($tag, '(link:') === false) {
+			return true;
+		}
+
+		return $label !== ''
+			&& preg_match('/`|!\[|\n/', $label) === 0
+			&& MarkdownSerializer::findKirbyTagRanges($tag) === [[0, strlen($tag)]]
+			&& str_replace(['\\(', '\\)'], ['(', ')'], (string)KirbyTag::parse($tag)->text) === $label;
 	}
 
 	private function blocks(array $elements): array
@@ -338,7 +354,7 @@ class MarkdownParser
 			}
 
 			if (isset(self::HEADINGS[$name])) {
-				if ($this->off('heading') && ($raw = $this->rawBlock($element)) !== null) {
+				if (($this->off('heading') || isset($element['attributes'])) && ($raw = $this->rawBlock($element)) !== null) {
 					$out[] = $raw;
 					continue;
 				}

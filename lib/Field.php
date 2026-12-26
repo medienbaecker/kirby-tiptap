@@ -120,7 +120,7 @@ class Field
 	/**
 	 * Load transform for markdown fields: the mirror of store()
 	 */
-	public static function load(mixed $value, string $format, array $buttons, \Kirby\Cms\App $kirby): mixed
+	public static function load(mixed $value, string $format, bool $inline, array $buttons, \Kirby\Cms\App $kirby): mixed
 	{
 		if (is_string($value) === false || trim($value) === '') {
 			return $value;
@@ -135,8 +135,10 @@ class Field
 			return $value;
 		}
 
+		$parse = $inline ? MarkdownParser::parseInline(...) : MarkdownParser::parse(...);
+
 		return json_encode(
-			MarkdownParser::parse($value, $buttons, static::markdownOptions($kirby)),
+			$parse($value, $buttons, static::markdownOptions($kirby)),
 			JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
 		);
 	}

@@ -117,12 +117,13 @@ class MarkdownSerializer
 		$markdown = static::renderInline($protected['content'] ?? [], $protected, "\n\n");
 		$markdown = static::isEmptyOutput($markdown) ? '' : $markdown;
 
-		return static::readsBackAs($markdown, $doc, $buttons, $options) ? $markdown : null;
+		return static::readsBackAs($markdown, $doc, $inline, $buttons, $options) ? $markdown : null;
 	}
 
-	private static function readsBackAs(string $markdown, array $doc, array $buttons, array $options): bool
+	private static function readsBackAs(string $markdown, array $doc, bool $inline, array $buttons, array $options): bool
 	{
-		$parsed = static::transform(MarkdownParser::parse($markdown, $buttons, $options));
+		$parse = $inline ? MarkdownParser::parseInline(...) : MarkdownParser::parse(...);
+		$parsed = static::transform($parse($markdown, $buttons, $options));
 		return static::canonical($parsed['content'] ?? []) === static::canonical($doc['content'] ?? []);
 	}
 
