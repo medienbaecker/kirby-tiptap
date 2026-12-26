@@ -19,7 +19,8 @@ import { coreButtons, coreExtensions } from '../utils/coreExtensions';
 import { tiptapContext } from '../utils/tiptapExports';
 
 const decorateKirbyTags = (html, visual, tags) => {
-	const ranges = findKirbyTagRanges(html);
+	const markup = [...html.matchAll(/<[^">]*(?:"[^"]*"[^">]*)*>/g)].map(({ 0: { length }, index }) => [index, index + length]);
+	const ranges = findKirbyTagRanges(html).filter(([start]) => !markup.some(([from, to]) => start > from && start < to));
 	if (ranges.length === 0) return html;
 	let out = '';
 	let cursor = 0;
