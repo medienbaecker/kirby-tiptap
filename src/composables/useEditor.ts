@@ -204,7 +204,7 @@ export function useEditor(
 				);
 			}
 
-			if (isMarkdown) {
+			if (isMarkdown || stored.includes("kirbytagRaw") || stored.includes("rawSource")) {
 				builtIns.push(kirbytagRaw, rawSource);
 			}
 
