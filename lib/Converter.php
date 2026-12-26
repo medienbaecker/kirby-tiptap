@@ -119,6 +119,7 @@ class Converter
 
 			$languages = kirby()->multilang() ? kirby()->languages() : [null];
 			$modelChanged = false;
+			$writerFields = array_flip(array_column(array_filter($entries, fn ($entry) => isset($entry['html'])), 'field'));
 
 			foreach ($languages as $language) {
 				$code = $language?->code();
@@ -137,8 +138,12 @@ class Converter
 
 				if ($updates !== []) {
 					if (!$this->config['dryRun']) {
-						kirby()->impersonate('kirby', function () use ($model, $updates, $code) {
-							$model->update($updates, $code);
+						// The writer field would escape the converted text as HTML
+						$writers = array_intersect_key($updates, $writerFields);
+
+						kirby()->impersonate('kirby', function () use ($model, $updates, $writers, $code) {
+							$model = $model->update(array_diff_key($updates, $writers), $code);
+							$model->version('latest')->update($writers, $code ?? 'default');
 						});
 					}
 					$modelChanged = true;
@@ -175,14 +180,21 @@ class Converter
 				if ($result !== null) {
 					$updates[$fieldName] = $result;
 					$this->toJson++;
-					$this->cli->green()->out(
+					$before = ($entry['html'] ?? false) ? $value : HtmlConverter::convert($value, $model);
+					$differs = static::normalizeHtml($before) !== static::normalizeHtml(HtmlConverter::convert($result, $model));
+					$this->cli->{$differs ? 'yellow' : 'green'}()->out(
 						'  ✓ ' . $this->fieldLabel($fieldName, $code) . ': converted ' . strlen($value) . ' characters'
 						. ($links > 0 ? ', ' . $links . ' link' . ($links === 1 ? '' : 's') . ' to KirbyTags' : '')
+						. ($differs ? ' (renders differently)' : '')
 					);
 				}
 				break;
 
 			case 'writer-markdown':
+				if (strip_tags($value) === $value) {
+					$this->cli->dim()->out('  - ' . $this->fieldLabel($fieldName, $code) . ': already markdown');
+					break;
+				}
 				$json = $this->textToJson($value, $fieldName, true);
 				if ($json === null) {
 					break;
@@ -368,7 +380,7 @@ class Converter
 
 		try {
 			// Writer values are already HTML; everything else is markdown
-			$html = $isHtml ? $text : (new Markdown())->parse($text);
+			$html = $isHtml ? $text : $this->markdownToHtml($text);
 			$html = HtmlLinkConverter::convert($html, $links);
 
 			$editor = new Editor();
@@ -379,6 +391,25 @@ class Converter
 		} catch (\Exception $e) {
 			throw new \Exception("Failed to convert field '{$fieldName}': " . $e->getMessage());
 		}
+	}
+
+	/**
+	 * Markdown inside a KirbyTag belongs to the tag, not to the document
+	 */
+	private function markdownToHtml(string $text): string
+	{
+		$tags = [];
+		foreach (array_reverse(MarkdownSerializer::findKirbyTagRanges($text)) as [$start, $end]) {
+			$tag = substr($text, $start, $end - $start);
+			if (isset($this->kirbytags[strtolower(strstr(substr($tag, 1), ':', true))]) === false) {
+				continue;
+			}
+			$key = "\u{E000}" . count($tags) . "\u{E000}";
+			$tags[$key] = htmlspecialchars($tag);
+			$text = substr_replace($text, $key, $start, $end - $start);
+		}
+
+		return strtr((new Markdown())->parse($text), $tags);
 	}
 
 	/**
@@ -459,6 +490,7 @@ class Converter
 					? [
 						'kind' => 'writer-markdown',
 						'field' => $name,
+						'html' => true,
 						'inline' => ($field['inline'] ?? false) === true,
 						'buttons' => Field::buttons(null),
 					]
