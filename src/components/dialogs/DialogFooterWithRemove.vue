@@ -46,4 +46,10 @@ export default {
 .tiptap-dialog-buttons-with-remove {
 	grid-template-columns: 1fr 1fr 1fr !important;
 }
+
+@media (max-width: 30rem) {
+	.tiptap-dialog-buttons-with-remove {
+		grid-template-columns: 1fr !important;
+	}
+}
 </style>
