@@ -187,7 +187,7 @@ export const extendsSelection = (view: EditorView, event: MouseEvent): boolean =
 
 // https://discuss.prosemirror.net/t/cursor-appears-in-the-wrong-position-in-chrome-98/4409
 const selectByDragging = (view: EditorView, event: MouseEvent): boolean => {
-	if (!view.editable || event.button !== 0 || event.detail > 1 || event.altKey || event.metaKey || event.ctrlKey) return false;
+	if (!view.editable || event.button !== 0 || event.detail === 2 || event.altKey || event.metaKey || event.ctrlKey) return false;
 	const extend = extendsSelection(view, event);
 	const pill = extend ? (event.target as Element).closest(".tiptap-kirbytag") : null;
 	if (!pill && (event.target as Element).closest("[contenteditable]")?.getAttribute("contenteditable") === "false") return false;
@@ -197,6 +197,13 @@ const selectByDragging = (view: EditorView, event: MouseEvent): boolean => {
 		? view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos
 		: pillPosition < view.state.selection.anchor ? pillPosition : pillPosition + 1;
 	if (clicked === undefined || !view.state.doc.resolve(clicked).parent.inlineContent) return false;
+
+	if (event.detail > 2) {
+		const $clicked = view.state.doc.resolve(clicked);
+		event.preventDefault();
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, $clicked.start(), $clicked.end())));
+		return true;
+	}
 
 	const gap = extend ? null : gapAround(view, clicked, event.clientY);
 	const { empty, from, to } = view.state.selection;
@@ -384,6 +391,11 @@ export const Kirbytag = Node.create<KirbytagOptions>({
 					},
 					handleDOMEvents: {
 						mousedown: selectByDragging,
+						compositionstart: (view) => {
+							const { selection, tr } = view.state;
+							if (selection instanceof NodeSelection && selection.node.type.name === this.name) view.dispatch(tr.deleteSelection());
+							return false;
+						},
 					},
 				},
 			}),
