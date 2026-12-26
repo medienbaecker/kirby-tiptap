@@ -322,6 +322,9 @@ export const isUnsavable = (
 export const invalidField = (name: string, fields: Record<string, { label?: string }>): string =>
 	`${fields[name]?.label ?? name}: ${window.panel.t("field.invalid")}`;
 
+const holdsPillTag = (text: string): boolean =>
+	findKirbyTagRanges(text).some(([start, end]) => isPillTag(text.slice(start, end), []));
+
 /**
  * The warning for the first value that can't be saved in a KirbyTag
  * as it is, or null when all of them can
@@ -335,7 +338,7 @@ export const unsavableValue = (
 ): string | null => {
 	for (const [name, value] of Object.entries(values)) {
 		const text = Array.isArray(value) ? value.join(" ") : value;
-		if (typeof text === "string" && isUnsavable(type, text, tags, format)) {
+		if (typeof text === "string" && (isUnsavable(type, text, tags, format) || (name === "text" && holdsPillTag(text)))) {
 			return invalidField(name, fields);
 		}
 	}
@@ -608,7 +611,7 @@ export const replaceTag = (
 	content: string
 ): void => {
 	if (editor.state.doc.textBetween(range.from, range.to) !== content) {
-		editor.chain().focus().deleteRange(range).insertContent({ type: "text", text: content }).run();
+		editor.chain().focus().insertContentAt(range, { type: "text", text: content }).run();
 	} else {
 		editor.commands.focus();
 	}
