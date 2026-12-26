@@ -1,7 +1,7 @@
 <template>
 	<div :class="['k-tiptap-field-preview', $options.class, $attrs.class]" :style="$attrs.style">
 		{{ column.before }}
-		<k-text :text="$h(html)" />
+		<k-text :text="text" />
 		{{ column.after }}
 	</div>
 </template>
@@ -113,12 +113,14 @@ export default {
 				// Unknown node or broken extension — show raw value, don't crash the table.
 				return escapeHtml(this.value ?? '');
 			}
+		},
+		text() {
+			return this.$h(this.html);
 		}
 	},
 	watch: {
-		html: {
-			handler: 'mountPills',
-			flush: 'post'
+		html() {
+			this.$nextTick(this.mountPills);
 		}
 	},
 	mounted() {
