@@ -198,16 +198,10 @@ const selectByDragging = (view: EditorView, event: MouseEvent): boolean => {
 		: pillPosition < view.state.selection.anchor ? pillPosition : pillPosition + 1;
 	if (clicked === undefined || !view.state.doc.resolve(clicked).parent.inlineContent) return false;
 
-	if (event.detail > 2) {
-		const $clicked = view.state.doc.resolve(clicked);
-		event.preventDefault();
-		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, $clicked.start(), $clicked.end())));
-		return true;
-	}
-
+	const paragraphs = event.detail > 2;
 	const gap = extend ? null : gapAround(view, clicked, event.clientY);
 	const { empty, from, to } = view.state.selection;
-	if (!extend && !gap && !empty && clicked > from && clicked < to) return false;
+	if (!paragraphs && !extend && !gap && !empty && clicked > from && clicked < to) return false;
 
 	const anchor = extend ? view.state.selection.anchor : clicked;
 
@@ -220,7 +214,12 @@ const selectByDragging = (view: EditorView, event: MouseEvent): boolean => {
 		moved ||= head !== clicked;
 		const { doc, selection } = view.state;
 		const from = gap && head !== clicked ? (head > gap.below ? gap.below : gap.above) : anchor;
-		const next = TextSelection.between(doc.resolve(from), doc.resolve(head));
+		const [$from, $head] = [doc.resolve(from), doc.resolve(head)];
+		const next = !paragraphs
+			? TextSelection.between($from, $head)
+			: head < from
+				? TextSelection.between(doc.resolve($from.end()), doc.resolve($head.start()))
+				: TextSelection.between(doc.resolve($from.start()), doc.resolve($head.end()));
 		if (!selection.eq(next)) view.dispatch(view.state.tr.setSelection(next));
 	};
 	const follow = () => {
@@ -240,7 +239,7 @@ const selectByDragging = (view: EditorView, event: MouseEvent): boolean => {
 		cancelAnimationFrame(frame);
 		window.removeEventListener("mousemove", move);
 		window.removeEventListener("mouseup", up);
-		if (upEvent && !moved && !extend) view.someProp("handleClick", (handleClick) => handleClick(view, clicked, upEvent));
+		if (upEvent && !moved && !extend && !paragraphs) view.someProp("handleClick", (handleClick) => handleClick(view, clicked, upEvent));
 	};
 
 	event.preventDefault();
