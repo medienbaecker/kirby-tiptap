@@ -38,7 +38,7 @@ class FileDialogController extends FilePickerDialogController
 			...$props,
 			'component'     => 'tiptap-file-dialog',
 			'fields'        => $this->fields,
-			'file'          => $file ? $this->item($file) : null,
+			'file'          => $file?->isListable() === true ? $this->item($file) : null,
 			'initialValues' => json_decode($values, true) ?: [],
 			'payload'       => ['editing' => $editing, 'field' => $field, 'values' => $values],
 			'submitButton'  => $this->i18n($editing ? 'change' : 'insert'),
