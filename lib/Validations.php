@@ -104,7 +104,7 @@ class Validations
 			try {
 				$tag = KirbyTag::parse($match[0]);
 			} catch (Throwable) {
-				return '';
+				return $match[0];
 			}
 
 			if (($tag->attrs['text'] ?? '') !== '') {
