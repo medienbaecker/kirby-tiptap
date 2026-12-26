@@ -6,10 +6,11 @@ use Kirby\Blueprint\Blueprint;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Form\Field\StringField;
 use Kirby\Form\Form;
+use Kirby\Form\Interface\ProvidesAcceptedFileBlueprints;
 use Kirby\Form\Mixin;
 use Kirby\Reflection\Attributes\Prop;
 
-class TiptapField extends StringField
+class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 {
 	use Mixin\Counter;
 	use Mixin\Upload;
@@ -101,6 +102,11 @@ class TiptapField extends StringField
 		);
 
 		return $form->fields()->toProps(defaults: true);
+	}
+
+	public function default(): mixed
+	{
+		return Field::load(parent::default(), $this->format(), $this->inline(), $this->buttons(), $this->kirby());
 	}
 
 	public function dialogs(): array
