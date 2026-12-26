@@ -38,7 +38,7 @@ class MarkProcessor
 				continue;
 			}
 
-			$childMarks = $child['marks'] ?? [];
+			$childMarks = array_values(array_filter($child['marks'] ?? [], fn ($mark) => $mark['type'] !== 'kirbytagRaw'));
 			$commonDepth = $this->getCommonMarkDepth($openMarks, $childMarks);
 
 			// Close marks no longer active
