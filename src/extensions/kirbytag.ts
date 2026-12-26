@@ -285,7 +285,7 @@ export const Kirbytag = Node.create<KirbytagOptions>({
 
 	extendNodeSchema() {
 		return {
-			leafText: (node: ProseMirrorNode) => node.attrs.text,
+			leafText: (node: ProseMirrorNode) => node.type.name === "hardBreak" ? " " : node.attrs.text ?? "",
 		};
 	},
 
