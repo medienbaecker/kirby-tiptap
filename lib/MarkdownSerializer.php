@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace Medienbaecker\Tiptap;
 
 /**
- * Serializes Tiptap JSON to markdown, mirroring the Panel's
- * @tiptap/markdown pipeline byte for byte so a later Panel save
- * produces no diff.
+ * Serializes Tiptap JSON to markdown that MarkdownParser reads back
+ * as the same document
  */
 class MarkdownSerializer
 {
@@ -150,7 +149,7 @@ class MarkdownSerializer
 				fn ($value) => $value !== null && $value !== ''
 			);
 			if ($type === 'orderedList') {
-				$attrs['start'] = (int)($attrs['start'] ?? 1);
+				$attrs = ['start' => (int)($attrs['start'] ?? 1)];
 			}
 
 			$entry = ['type' => $type, 'attrs' => $attrs];
@@ -788,11 +787,7 @@ class MarkdownSerializer
 	{
 		if (($parent['type'] ?? null) === 'orderedList') {
 			$start = (int)($parent['attrs']['start'] ?? 0) ?: 1;
-			$type = $parent['attrs']['type'] ?? null;
-			$prefix = static::listMarker(is_string($type) ? $type : null, $start + $index);
-			if ($parent['_alternate']) {
-				$prefix = substr($prefix, 0, -2) . ') ';
-			}
+			$prefix = ($start + $index) . ($parent['_alternate'] ? ') ' : '. ');
 		} else {
 			$prefix = $parent['_alternate'] ? '* ' : '- ';
 		}
@@ -815,46 +810,6 @@ class MarkdownSerializer
 		}
 
 		return $output;
-	}
-
-	// Only produced by parsing hand-typed markdown like "a. item"
-	private static function listMarker(?string $type, int $position): string
-	{
-		return match ($type) {
-			'a' => static::alphaMarker($position) . '. ',
-			'A' => strtoupper(static::alphaMarker($position)) . '. ',
-			'i' => static::romanMarker($position) . '. ',
-			'I' => strtoupper(static::romanMarker($position)) . '. ',
-			default => $position . '. ',
-		};
-	}
-
-	private static function alphaMarker(int $num): string
-	{
-		$alpha = 'abcdefghijklmnopqrstuvwxyz';
-		if ($num <= 26) {
-			return $alpha[$num - 1];
-		}
-		$first = intdiv($num - 1, 26) - 1;
-		$second = ($num - 1) % 26;
-		return $alpha[$first] . $alpha[$second];
-	}
-
-	private static function romanMarker(int $num): string
-	{
-		$numerals = [
-			1000 => 'm', 900 => 'cm', 500 => 'd', 400 => 'cd',
-			100 => 'c', 90 => 'xc', 50 => 'l', 40 => 'xl',
-			10 => 'x', 9 => 'ix', 5 => 'v', 4 => 'iv', 1 => 'i',
-		];
-		$result = '';
-		foreach ($numerals as $value => $numeral) {
-			while ($num >= $value) {
-				$result .= $numeral;
-				$num -= $value;
-			}
-		}
-		return $result;
 	}
 
 	/**
