@@ -55,7 +55,7 @@ export default {
 			return [...this.items, this.file].find((item) => item && this.isSelected(item));
 		},
 		tag() {
-			if (!this.picked) return "";
+			if (!this.picked) return this.tagType;
 			return this.tagType === "file" ? "file" : tagName(this.picked.dragText);
 		}
 	},

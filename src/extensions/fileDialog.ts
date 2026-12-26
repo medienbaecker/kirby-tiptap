@@ -80,14 +80,16 @@ const findFileByReference = async (
 };
 
 const buildTag = async (
-	file: PickedFile,
+	file: PickedFile | undefined,
 	tag: string,
 	fieldValues: Record<string, unknown> | undefined,
 	originalReference: string | null,
 	options: FileDialogOptions
 ): Promise<string> => {
 	const { endpoints, kirbytagAttributes } = options;
-	let content = await processKirbyTagApi(file.dragText, endpoints, window.panel);
+	let content = file
+		? await processKirbyTagApi(file.dragText, endpoints, window.panel)
+		: generateKirbyTag(tag, originalReference ?? "");
 
 	const values = Object.fromEntries(
 		Object.entries(JSON.parse(JSON.stringify(fieldValues ?? {}))).filter(
@@ -218,7 +220,7 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 			},
 			...(options.uploads ? { drop: (files: FileList) => upload(editor, options, files, context.replaceRange) } : {}),
 			submit: async ({ file, tag, values }: { file?: PickedFile; tag: string; values: Record<string, unknown> }) => {
-				if (!file) {
+				if (!file && !context.isEditing) {
 					panel.notification.error(panel.t("error.validation.required"));
 					return;
 				}
@@ -249,10 +251,10 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 				panel.dialog.close();
 
 				restoreSelection(async () => {
-					// Same file as before: keep the original reference so
+					// Same file as before, or a URL or missing file: keep the original reference so
 					// editing attributes doesn't rewrite filename → UUID
 					const originalReference =
-						context.isEditing && initial.uuid && value[0] === (file.uuid ?? file.id) ? initial.uuid : null;
+						context.isEditing && initial.uuid && (!file || value[0] === (file.uuid ?? file.id)) ? initial.uuid : null;
 					const content = await buildTag(file, tag, fieldValues, originalReference, options);
 
 					if (context.isEditing && context.replaceRange) {
