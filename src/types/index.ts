@@ -20,7 +20,6 @@ export interface FilesConfig {
 export interface EndpointsConfig {
 	field: string
 	model?: string
-	section?: string
 }
 
 // Registered KirbyTags: tag name => registered attribute names

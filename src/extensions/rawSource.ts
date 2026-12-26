@@ -11,9 +11,8 @@ export const HTML_RAW = new RegExp(
 );
 
 /**
- * `code: true` exempts marked text from the markdown serializer's
- * backslash escaping, which would corrupt KirbyTags like
- * (image: my_file.jpg) or bare URLs with underscores.
+ * Marks source that MarkdownSerializer writes back unescaped. `code: true`
+ * keeps input rules out of it.
  */
 export const KirbytagRaw = Mark.create({
 	name: "kirbytagRaw",
@@ -30,7 +29,7 @@ export const KirbytagRaw = Mark.create({
  * atom so it stays editable; `code` and the empty mark list keep formatting
  * out by schema instead of by a guard per shortcut
  */
-export const RawMarkdownTable = Node.create({
+export const RawSource = Node.create({
 	name: "rawSource",
 	group: "block",
 	content: "text*",

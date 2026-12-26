@@ -26,7 +26,7 @@ import KirbytagView from "../components/KirbytagView.vue";
 import { parseKirbyTag } from "./kirbyTags";
 import { target } from "./pill";
 import { LinkDialog } from "../extensions/linkDialog";
-import { KirbytagRaw, RawMarkdownTable } from "../extensions/rawSource";
+import { KirbytagRaw, RawSource } from "../extensions/rawSource";
 import { Replacements } from "../extensions/replacements";
 import type { TiptapContext } from "../types";
 
@@ -65,7 +65,7 @@ export const tiptapContext: TiptapContext = {
 			ListKeymap,
 			OrderedList,
 			Paragraph,
-			RawMarkdownTable,
+			RawSource,
 			Replacements,
 			Selection,
 			Strike,

@@ -56,8 +56,6 @@ export default {
 					// New configurable format (paragraphClass, etc.)
 					return {
 						type: button.type || 'unknown',
-						icon: button.icon,
-						title: button.title,
 						...button // Spread any additional properties
 					}
 				}

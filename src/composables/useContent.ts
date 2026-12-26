@@ -18,7 +18,6 @@ interface ContentProps {
 
 interface UseContentReturn {
 	parseContent: (value: string | TiptapDocument) => TiptapDocument | string;
-	isContentEmpty: (content: TiptapDocument) => boolean;
 	emitContent: (editorInstance: Editor | null) => void;
 	isEditorContent: (editorInstance: Editor, doc: TiptapDocument) => boolean;
 }
@@ -188,7 +187,6 @@ export function useContent(
 
 	return {
 		parseContent,
-		isContentEmpty,
 		emitContent,
 		isEditorContent,
 	};

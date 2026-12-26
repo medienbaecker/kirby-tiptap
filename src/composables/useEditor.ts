@@ -74,9 +74,6 @@ interface UseEditorReturn {
 const buttonName = (btn: ButtonItem): string =>
 	typeof btn === "string" ? btn : "headings" in btn ? "headings" : btn.type;
 
-/**
- * Composable for Tiptap editor configuration and management
- */
 export function fitsSchema(schema: Schema, content: TiptapDocument | string): boolean {
 	if (typeof content === "string") return true;
 
@@ -88,6 +85,9 @@ export function fitsSchema(schema: Schema, content: TiptapDocument | string): bo
 	}
 }
 
+/**
+ * Composable for Tiptap editor configuration and management
+ */
 export function useEditor(
 	props: EditorProps,
 	onContentUpdate: (editor: Editor) => void,

@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
-import { parseKirbyTag, isLinkTag, getTagEditingContext, processKirbyTagApi, replaceTag, unsavableValue } from "../utils/kirbyTags";
+import { parseKirbyTag, isLinkTag, getTagEditingContext, normalizeHref, processKirbyTagApi, replaceTag, unsavableValue } from "../utils/kirbyTags";
 import type { TagEditingContext } from "../utils/kirbyTags";
 import { validateInput, generateLinkTag, splitHref } from "../utils/inputValidation";
 import { processFieldValues } from "../utils/dialogFields";
@@ -114,7 +114,7 @@ const openDialog = (editor: Editor, options: LinkDialogOptions): void => {
 				panel.dialog.close();
 
 				// Convert permalinks to page:// or file:// format
-				values.href = values.href.replace("/@/page/", "page://").replace("/@/file/", "file://");
+				values.href = normalizeHref(values.href);
 
 				const kirbyTag = await processKirbyTagApi(generateLinkTag(values), options.endpoints, panel);
 				if (context.isEditing && context.replaceRange) {

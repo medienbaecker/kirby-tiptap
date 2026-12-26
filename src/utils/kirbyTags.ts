@@ -20,18 +20,18 @@ const PERMALINK = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?@\/(page|file)\//i;
 export const normalizeHref = (href: string): string =>
 	href.replace(PERMALINK, "$1://");
 
-/**
- * Matches the attribute names that split a KirbyTag, the way Kirby's
- * KirbyTag::parse() does: the tag type and its registered attributes,
- * anywhere in the tag, unless a UUID scheme follows. Without the field's
- * attribute map, any word after whitespace splits.
- */
 const registered = (type: string, tags: KirbytagsMap): string[] =>
 	Object.prototype.hasOwnProperty.call(tags, type) ? tags[type] : [];
 
 const trimLikePhp = (value: string): string =>
 	value.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "");
 
+/**
+ * Matches the attribute names that split a KirbyTag, the way Kirby's
+ * KirbyTag::parse() does: the tag type and its registered attributes,
+ * anywhere in the tag, unless a UUID scheme follows. Without the field's
+ * attribute map, any word after whitespace splits.
+ */
 export const attributePattern = (type: string, tags?: KirbytagsMap): RegExp => {
 	if (!tags) return /(?<!\S)(\w+):(?!\/\/)/gi;
 
@@ -473,15 +473,15 @@ export const getNavigationTarget = (
 	return ref ? { reference: ref, type } : null;
 };
 
-/**
- * Navigate to a KirbyTag reference.
- * External URLs open in a new tab; internal refs resolve via API then open in Panel.
- */
 export const getFieldApiPath = (endpoints: EndpointsConfig): string =>
 	endpoints.field.startsWith("/api/")
 		? endpoints.field.substring(4)
 		: endpoints.field;
 
+/**
+ * Navigate to a KirbyTag reference.
+ * External URLs open in a new tab; internal refs resolve via API then open in Panel.
+ */
 export const navigateToKirbyTag = async (
 	target: NavigationTarget,
 	endpoints: EndpointsConfig | undefined,

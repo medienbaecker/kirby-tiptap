@@ -23,7 +23,7 @@ class MarkdownSerializer
 		'italic' => ['<em>', '</em>'],
 	];
 
-	// Registration order in the Panel's MarkdownManager (higher rank nests inner)
+	// Higher rank nests inner
 	private const MARK_RANKS = [
 		'bold' => 3,
 		'code' => 6,
@@ -895,8 +895,7 @@ class MarkdownSerializer
 	}
 
 	/**
-	 * Renders a node array while tracking mark boundaries across text
-	 * nodes, mirroring MarkdownManager.renderNodesWithMarkBoundaries
+	 * Renders a node array while tracking mark boundaries across text nodes
 	 */
 	private static function renderInline(array $nodes, ?array $parent, string $separator): string
 	{
