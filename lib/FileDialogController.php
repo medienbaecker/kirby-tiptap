@@ -17,7 +17,7 @@ class FileDialogController extends FilePickerDialogController
 		$this->fields = $files['fields'] ?? [];
 
 		parent::__construct(...[
-			'limit'    => 20,
+			'limit'    => $this->fields === [] ? 20 : 6,
 			...array_intersect_key($files, array_flip(['hasSearch', 'image', 'info', 'layout', 'limit', 'query', 'size', 'text'])),
 			'max'      => 1,
 			'model'    => $field->model(),
