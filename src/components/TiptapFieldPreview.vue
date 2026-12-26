@@ -110,7 +110,7 @@ export default {
 				return decorateKirbyTags(json ? renderLine(json, this.field) : excerpt(this.value ?? ''), visual, tags);
 			} catch {
 				// Unknown node or broken extension — show raw value, don't crash the table.
-				return this.value;
+				return escapeHtml(this.value ?? '');
 			}
 		}
 	},
