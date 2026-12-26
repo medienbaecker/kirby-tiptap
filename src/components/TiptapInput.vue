@@ -426,7 +426,7 @@ export default {
 	}
 }
 
-.tiptap img.ProseMirror-separator {
+.tiptap img.ProseMirror-separator:first-child {
 	position: absolute;
 }
 
