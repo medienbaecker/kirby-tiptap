@@ -40,6 +40,7 @@ interface EditorProps extends RegistryField {
 	inline?: boolean;
 	format?: "json" | "markdown";
 	kirbytagAttributes?: KirbytagsMap;
+	label: string;
 	spellcheck?: boolean;
 	disabled?: boolean;
 	kirbytags?: boolean;
@@ -112,10 +113,7 @@ export function useEditor(
 
 		return buttons
 			.filter((btn) => !blockElements.includes(buttonName(btn)))
-			.filter((btn, i, arr) => {
-				// Remove separators at beginning or end
-				return btn !== "|" || (i !== 0 && i !== arr.length - 1);
-			});
+			.filter((btn, i, arr) => btn !== "|" || (i !== 0 && i !== arr.length - 1 && arr[i + 1] !== "|"));
 	});
 
 	/**
@@ -211,6 +209,7 @@ export function useEditor(
 						"spellcheck",
 						String(props.spellcheck)
 					);
+					editorInstance.view.dom.setAttribute("aria-label", props.label);
 					onEditorCreate(editorInstance as unknown as Editor);
 				},
 				onUpdate: ({ editor: editorInstance }) =>

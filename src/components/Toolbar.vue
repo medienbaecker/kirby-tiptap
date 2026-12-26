@@ -1,5 +1,5 @@
 <template>
-	<nav class="k-toolbar tiptap-toolbar" role="toolbar" :aria-label="$t('toolbar')" v-if="editor"
+	<nav class="k-toolbar tiptap-toolbar" role="toolbar" :aria-label="label" v-if="editor"
 		@keydown="handleKeydown" @focusin="handleFocusIn" @mousedown.prevent>
 		<template v-for="(button, index) in normalizedButtons"
 			:key="isSeparator(button) ? 'sep-' + index : getKey(button)">
