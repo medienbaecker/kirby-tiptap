@@ -72,7 +72,7 @@ To edit the tags as text, set `kirbytags: true` on the field, or `'medienbaecker
 
 ## Link and file dialogs
 
-The link dialog picks the right tag: `link`, `email`, `file` or `tel`. The file dialog inserts `image` or `file`. Both edit the tag under the cursor.
+The link dialog picks the right tag: `link`, `email`, `file` or `tel`. The file dialog inserts `image`, `video` or `file`. Both edit the tag under the cursor.
 
 Add your own fields to the dialogs. Their names must be attributes of the tag, such as `alt`, `caption` or `class`.
 
@@ -152,6 +152,12 @@ The field stores Markdown by default. When a field holds something Markdown can'
 Render JSON with `tiptap()`, or `tiptapInline()` for inline fields. Both also render Markdown, so use them when a field may hold either:
 
 ```php
+<?= $page->text()->tiptap() ?>
+```
+
+With `format: json`, they take options:
+
+```php
 echo $page->text()->tiptap([
   'offsetHeadings' => 1, // h1 becomes h2
   'allowHtml' => true,   // render HTML instead of escaping it
@@ -162,7 +168,7 @@ JSON renders through snippets. To change the HTML of a node, copy its snippet fr
 
 ```php
 <?php
-$id = Str::slug(strip_tags($content));
+$id = Str::slug(Str::unhtml($content));
 
 echo Html::tag('h' . ($attrs['level'] ?? 1), [$content, Html::a('#' . $id, '#')], [
   ...array_diff_key($attrs ?? [], ['level' => true]),
