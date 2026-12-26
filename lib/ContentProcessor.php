@@ -9,6 +9,27 @@ namespace Medienbaecker\Tiptap;
 class ContentProcessor
 {
 	/**
+	 * Drops nodes and marks the editor can't have stored: rendered HTML
+	 * (`kirbyTag`) and types that would leave the `tiptap/` snippets
+	 */
+	public static function storableNodes(array $nodes): array
+	{
+		$nodes = array_filter(
+			$nodes,
+			fn ($node) => is_string($node['type'] ?? null) && preg_match('/^(?!kirbyTag$)\w[\w-]*$/D', $node['type']) === 1
+		);
+
+		return array_map(function (array $node): array {
+			foreach (['content', 'marks'] as $key) {
+				if (is_array($node[$key] ?? null) === true) {
+					$node[$key] = static::storableNodes($node[$key]);
+				}
+			}
+			return $node;
+		}, array_values($nodes));
+	}
+
+	/**
 	 * Clean list item content by removing unnecessary paragraph wrappers
 	 * @param array $node Node to clean
 	 * @return array Cleaned node

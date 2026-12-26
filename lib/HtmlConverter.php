@@ -121,6 +121,8 @@ class HtmlConverter
 		// Not ??: letting an explicit false win would change existing renders
 		$isInline = ($json['inline'] ?? false) || $options['inline'] === true;
 
+		$json['content'] = ContentProcessor::storableNodes($json['content']);
+
 		// Clean list items to remove unnecessary paragraph wrappers
 		$json = ContentProcessor::cleanListItemContent($json);
 
