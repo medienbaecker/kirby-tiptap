@@ -104,9 +104,6 @@ trait ParsedownTreeTrait
 		if (str_contains($source, '](') === false) {
 			return $Inline;
 		}
-		if ($this->isDisabled('link')) {
-			return $this->asSource($Inline, $Excerpt);
-		}
 		$Inline['element']['_src'] = $source;
 		return $Inline;
 	}

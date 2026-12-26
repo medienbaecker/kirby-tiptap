@@ -300,7 +300,7 @@ class MarkdownParser
 				$tag = MarkdownSerializer::linkTag($href, $label, $attrs);
 				$source = $element['_src'] ?? $tag;
 				$out[] = $this->textNode(
-					$label === $href || $this->keepsLabel($tag, $label) ? $tag : $source,
+					$this->off('link') === false && ($label === $href || $this->keepsLabel($tag, $label)) ? $tag : $source,
 					[...$marks, ['type' => 'kirbytagRaw']]
 				);
 				continue;
