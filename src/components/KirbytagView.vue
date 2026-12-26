@@ -33,6 +33,7 @@ export default {
 		edit(event) {
 			if (event.metaKey || event.ctrlKey || event.shiftKey) return;
 			event.preventDefault();
+			if (!this.editor.isEditable) return;
 			this.editor.chain().setNodeSelection(this.getPos()).editKirbytag().run();
 		}
 	}
