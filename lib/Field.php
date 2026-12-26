@@ -190,7 +190,7 @@ class Field
 		foreach ($kirby->extensions('tags') as $name => $tag) {
 			$tags[$name] = $tag['attr'] ?? [];
 		}
-		return $tags;
+		return $tags + array_map(fn ($name) => $tags[$name] ?? [], KirbyTag::$aliases);
 	}
 
 	/**
