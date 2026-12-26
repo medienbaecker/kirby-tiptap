@@ -156,7 +156,7 @@ class HtmlConverter
 
 			// Handle Smartypants
 			if (option('smartypants', false) !== false) {
-				$html = smartypants($html);
+				$html = smartypants(str_replace('&#039;', "'", $html));
 			}
 
 			return $html;
