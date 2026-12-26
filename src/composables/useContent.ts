@@ -79,36 +79,28 @@ export function useContent(
 			return value;
 		}
 
-		if (props.format === "markdown") {
-			try {
-				const parsed = JSON.parse(value) as TiptapDocument;
-				if (parsed && parsed.type === "doc") {
-					return parsed;
-				}
-			} catch {
-				// Not JSON: a legacy plain-text value
-			}
-			return value;
-		}
-
-		// Try to parse as JSON first
 		try {
-			return JSON.parse(value) as TiptapDocument;
+			const parsed = JSON.parse(value) as TiptapDocument;
+			if (parsed?.type === "doc") return parsed;
 		} catch {
-			// Not JSON - handle plain text with double line breaks.
-			// Runs on the raw value: the transform returns serialized HTML,
-			// which this would turn into literal entities in a text node
-			const processedContent = processPlainTextParagraphs(value);
-			if (processedContent) {
-				return processedContent;
-			}
-
-			// The schema has no link mark, so anchors must become KirbyTags
-			// before ProseMirror parses them or their hrefs are dropped
-			return containsAnchor(value)
-				? transformLinksToKirbyTags(value, props.kirbytagAttributes)
-				: value;
+			// Not JSON: a legacy plain-text value
 		}
+
+		if (props.format === "markdown") return value;
+
+		// Plain text with double line breaks.
+		// Runs on the raw value: the transform returns serialized HTML,
+		// which this would turn into literal entities in a text node
+		const processedContent = processPlainTextParagraphs(value);
+		if (processedContent) {
+			return processedContent;
+		}
+
+		// The schema has no link mark, so anchors must become KirbyTags
+		// before ProseMirror parses them or their hrefs are dropped
+		return containsAnchor(value)
+			? transformLinksToKirbyTags(value, props.kirbytagAttributes)
+			: value;
 	};
 
 	/**
