@@ -45,14 +45,14 @@ const BLOCK_SIBLINGS = "p, div, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, tabl
 const endsLine = (node: Node | null): boolean =>
 	node === null || (node instanceof Element && node.matches(BLOCK_SIBLINGS));
 
-const skipBlanks = (node: Node | null, next: (node: Node) => Node | null): Node | null => {
-	while (node && node.nodeType === Node.TEXT_NODE && isBlank(node)) node = next(node);
-	return node;
+const neighbour = (node: Node, side: "previousSibling" | "nextSibling"): Node | null => {
+	let sibling = node[side];
+	while (sibling?.nodeType === Node.TEXT_NODE && isBlank(sibling)) sibling = sibling[side];
+	return sibling || node.parentElement!.matches(BLOCKS) ? sibling : neighbour(node.parentElement!, side);
 };
 
 const isBlankLine = (first: Node, last: Node): boolean =>
-	endsLine(skipBlanks(first.previousSibling, (node) => node.previousSibling)) &&
-	endsLine(skipBlanks(last.nextSibling, (node) => node.nextSibling));
+	endsLine(neighbour(first, "previousSibling")) && endsLine(neighbour(last, "nextSibling"));
 
 function findBreakRun(doc: Document): [Element, Node] | null {
 	for (const br of Array.from(doc.body.querySelectorAll("br"))) {
