@@ -127,7 +127,7 @@ class TiptapField extends StringField implements ProvidesAcceptedFileBlueprints
 	{
 		$loaded = Field::load($value, $this->format(), $this->inline(), $this->buttons(), $this->kirby());
 
-		if ($loaded !== $value && json_decode($value) === null) {
+		if ($loaded !== $value && (json_decode($value, true)['type'] ?? null) !== 'doc') {
 			$this->sources[$loaded] = $value;
 		}
 
