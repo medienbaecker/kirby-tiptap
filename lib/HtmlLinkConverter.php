@@ -5,6 +5,7 @@ namespace Medienbaecker\Tiptap;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Kirby\Text\KirbyTag;
 
 /**
  * Mirrors transformLinksToKirbyTags() in src/utils/pasteTransform.ts: the Link
@@ -73,7 +74,8 @@ class HtmlLinkConverter
 
 		$tag = MarkdownSerializer::linkTag($href, $text);
 
-		return MarkdownSerializer::findKirbyTagRanges($tag) === [[0, strlen($tag)]] ? $tag : null;
+		return MarkdownSerializer::findKirbyTagRanges($tag) === [[0, strlen($tag)]]
+			&& in_array(KirbyTag::parse($tag)->attrs, [[], ['text' => $text]], true) ? $tag : null;
 	}
 
 	private static function innerHtml(DOMDocument $dom, string $original): string
