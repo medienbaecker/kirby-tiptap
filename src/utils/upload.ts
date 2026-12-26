@@ -16,13 +16,13 @@ interface UploadHandlers {
 
 interface UploadOptions {
 	url: string;
+	accept?: string;
 	multiple: boolean;
 	on: {
 		cancel: () => void;
 		error?: (error: Error) => void;
 		complete: (files: unknown[]) => Promise<void>;
 	};
-	attributes?: { template?: string; parent?: string };
 }
 
 export function buildUploadOptions(
@@ -31,8 +31,9 @@ export function buildUploadOptions(
 	panel: Panel,
 	handlers: UploadHandlers
 ): UploadOptions {
-	const options: UploadOptions = {
+	return {
 		url: `${panel.urls.api}/${getFieldApiPath(endpoints)}/upload`,
+		accept: uploads.accept,
 		multiple: true,
 		on: {
 			cancel: handlers.cancel,
@@ -43,12 +44,4 @@ export function buildUploadOptions(
 			},
 		},
 	};
-
-	if (uploads.template || uploads.parent) {
-		options.attributes = {};
-		if (uploads.template) options.attributes.template = uploads.template;
-		if (uploads.parent) options.attributes.parent = uploads.parent;
-	}
-
-	return options;
 }

@@ -21,7 +21,6 @@ export interface EndpointsConfig {
 	field: string
 	model?: string
 	section?: string
-	'process-kirbytag'?: string
 }
 
 // Registered KirbyTags: tag name => registered attribute names
@@ -29,7 +28,8 @@ export type KirbytagsMap = Record<string, string[]>
 
 // Uploads configuration
 export interface UploadsConfig {
-	template?: string
+	accept?: string
+	blueprint?: string
 	parent?: string
 }
 
@@ -78,7 +78,6 @@ export interface ConfigurableButton {
 	type: string
 	icon?: string
 	title?: string
-	className?: string
 }
 
 // Tiptap document structure
