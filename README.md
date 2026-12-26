@@ -170,10 +170,7 @@ JSON renders through snippets. To change the HTML of a node, copy its snippet fr
 <?php
 $id = Str::slug(Str::unhtml($content));
 
-echo Html::tag('h' . ($attrs['level'] ?? 1), [$content, Html::a('#' . $id, '#')], [
-  ...array_diff_key($attrs ?? [], ['level' => true]),
-  'id' => $id,
-]);
+echo Html::tag('h' . (int)($attrs['level'] ?? 1), [$content, Html::a('#' . $id, '#')], ['id' => $id]);
 ```
 
 ## Options
