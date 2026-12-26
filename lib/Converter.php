@@ -141,9 +141,10 @@ class Converter
 						// The writer field would escape the converted text as HTML
 						$writers = array_intersect_key($updates, $writerFields);
 
-						kirby()->impersonate('kirby', function () use ($model, $updates, $writers, $code) {
+						$model = kirby()->impersonate('kirby', function () use ($model, $updates, $writers, $code) {
 							$model = $model->update(array_diff_key($updates, $writers), $code);
 							$model->version('latest')->update($writers, $code ?? 'default');
+							return $model;
 						});
 					}
 					$modelChanged = true;
