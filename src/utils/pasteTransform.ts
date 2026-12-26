@@ -63,7 +63,7 @@ function findBreakRun(doc: Document): [Element, Node] | null {
 		let last: Node = br;
 		let breaks = 1;
 		for (let node = neighbour(br, "nextSibling"); node && isBlank(node) && !endsLine(node); node = neighbour(node, "nextSibling")) {
-			if (isBreak(node) || (node as Element).querySelector("br")) {
+			if (isBreak(node) || (node instanceof Element && node.querySelector("br"))) {
 				last = node;
 				breaks++;
 			}
