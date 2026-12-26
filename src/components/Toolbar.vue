@@ -225,4 +225,8 @@ export default {
 	inset-inline: 0;
 	box-shadow: rgba(0, 0, 0, 0.05) 0 2px 5px;
 }
+
+:root:has(.k-tiptap-input:focus-within) {
+	scroll-padding-top: calc(var(--header-sticky-offset) + 3.5rem);
+}
 </style>
