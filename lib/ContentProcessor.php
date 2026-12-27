@@ -138,6 +138,9 @@ class ContentProcessor
 
 		foreach ($nodes as $node) {
 			if (!isset($node['type']) || $node['type'] !== 'paragraph' || empty($node['content'])) {
+				if (is_array($node['content'] ?? null)) {
+					$node['content'] = static::splitBlockContent($node['content']);
+				}
 				$result[] = $node;
 				continue;
 			}
@@ -186,20 +189,33 @@ class ContentProcessor
 
 		foreach ($node['content'] as $child) {
 			if (static::isBlockKirbyTag($child, $blockPattern)) {
-				if (!empty($currentContent)) {
-					$result[] = ['type' => 'paragraph', 'attrs' => $attrs, 'content' => $currentContent];
-					$currentContent = [];
-				}
+				$result[] = ['type' => 'paragraph', 'attrs' => $attrs, 'content' => static::trimContent($currentContent)];
+				$currentContent = [];
 				$result[] = $child;
 			} else {
 				$currentContent[] = $child;
 			}
 		}
 
-		if (!empty($currentContent)) {
-			$result[] = ['type' => 'paragraph', 'attrs' => $attrs, 'content' => $currentContent];
+		$result[] = ['type' => 'paragraph', 'attrs' => $attrs, 'content' => static::trimContent($currentContent)];
+
+		return array_values(array_filter($result, fn ($node) => $node['type'] !== 'paragraph' || $node['content'] !== []));
+	}
+
+	/**
+	 * Drops the breaks and spaces between a text and a block
+	 */
+	private static function trimContent(array $nodes): array
+	{
+		$blank = fn ($node) => $node['type'] === 'hardBreak' || ($node['type'] === 'text' && trim($node['text']) === '');
+
+		while ($nodes !== [] && $blank($nodes[0])) {
+			array_shift($nodes);
+		}
+		while ($nodes !== [] && $blank(end($nodes))) {
+			array_pop($nodes);
 		}
 
-		return $result;
+		return $nodes;
 	}
 }
