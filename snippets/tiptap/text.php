@@ -1,2 +1,2 @@
 <?php /** @var string $text */ ?>
-<?= html($text) ?>
+<?= esc($text) ?>
