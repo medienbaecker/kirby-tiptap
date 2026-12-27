@@ -2,7 +2,7 @@
 	<div class="k-tiptap-input-wrapper">
 		<toolbar v-if="editor && !disabled && allowedButtons.length" :key="editor.instanceId" v-bind="$props" :editor="editor"
 			:buttons="allowedButtons" />
-		<editor-content :editor="editor" :class="['k-tiptap-editor-container', { 'input-focus': !disabled }]" tabindex="-1" :data-empty="isEmpty"
+		<editor-content :editor="editor" :class="['k-tiptap-editor-container', { 'input-focus': !disabled }]" :tabindex="disabled ? undefined : -1" :data-empty="isEmpty"
 			:data-placeholder="placeholder" @focus="focus" />
 	</div>
 </template>
