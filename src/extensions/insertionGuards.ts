@@ -3,11 +3,12 @@ import type { Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { AddMarkStep, ReplaceAroundStep } from "@tiptap/pm/transform";
 import type { EditorState, Transaction } from "@tiptap/pm/state";
+import { isHistoryTransaction } from "@tiptap/pm/history";
 import type {
 	Node as ProseMirrorNode,
 	ResolvedPos,
 } from "@tiptap/pm/model";
-import { findKirbyTagRanges, parseKirbyTag } from "../utils/kirbyTags";
+import { findKirbyTagRanges, tagName } from "../utils/kirbyTags";
 import type { KirbytagsMap } from "../types";
 import { HTML_RAW } from "./rawSource";
 
@@ -82,7 +83,7 @@ function posToCharIndex(block: ProseMirrorNode, parentOffset: number): number {
 
 const knownTagRanges = (text: string, tags?: KirbytagsMap): [number, number][] =>
 	findKirbyTagRanges(text).filter(
-		([start, end]) => !tags || Object.prototype.hasOwnProperty.call(tags, parseKirbyTag(text.slice(start, end), tags)._type)
+		([start, end]) => !tags || Object.prototype.hasOwnProperty.call(tags, tagName(text.slice(start, end)))
 	);
 
 function breaksInTagsToText(state: EditorState, tags?: KirbytagsMap): Transaction | null {
@@ -127,7 +128,7 @@ function lineBreaks(doc: ProseMirrorNode, tags?: KirbytagsMap): number[] {
 }
 
 function newLineBreaksToNodes(transactions: readonly Transaction[], oldState: EditorState, state: EditorState, tags?: KirbytagsMap): Transaction | null {
-	if (transactions.some((transaction) => transaction.getMeta("preventUpdate"))) return null;
+	if (transactions.some((transaction) => transaction.getMeta("preventUpdate") || isHistoryTransaction(transaction))) return null;
 
 	const stored = new Set(
 		lineBreaks(oldState.doc, tags).map((position) => transactions.reduce((pos, { mapping }) => mapping.map(pos), position))
