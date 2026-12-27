@@ -10,7 +10,7 @@ import {
 import type { ModelItem } from "../utils/items";
 import { compileRegistry, withRegistry } from "../utils/registry";
 import { buttonRegistry } from "../utils/buttonRegistry";
-import { splitParagraphsAtBreakRuns, transformLinksToKirbyTags } from "../utils/pasteTransform";
+import { splitParagraphsAtBreakRuns, transformLinksToKirbyTags, wordListsToHtml } from "../utils/pasteTransform";
 import { coreExtensions } from "../utils/coreExtensions";
 import { tiptapContext } from "../utils/tiptapExports";
 import type {
@@ -238,7 +238,7 @@ export function useEditor(
 						drop: (view) => !view.editable,
 					},
 					transformPastedHTML: (html: string) =>
-						transformLinksToKirbyTags(splitParagraphsAtBreakRuns(html), props.kirbytagAttributes),
+						transformLinksToKirbyTags(splitParagraphsAtBreakRuns(wordListsToHtml(html)), props.kirbytagAttributes),
 				},
 				onCreate: ({ editor: editorInstance }) => {
 					editorInstance.view.dom.setAttribute(

@@ -30,6 +30,46 @@ export function transformLinksToKirbyTags(html: string, tags?: KirbytagsMap): st
 	return doc.body.innerHTML;
 }
 
+/**
+ * Word writes lists as paragraphs with typed markers. Turns them into real lists.
+ */
+export function wordListsToHtml(html: string): string {
+	if (!html.includes("mso-list")) return html;
+
+	const doc = new DOMParser().parseFromString(html, "text/html");
+	const lists: Element[] = [];
+	let previous: Element | null = null;
+
+	for (const paragraph of Array.from(doc.querySelectorAll("p[style*='mso-list']"))) {
+		const level = Number(paragraph.getAttribute("style")!.match(/mso-list:[^;]*level(\d)/)?.[1]);
+		const marker = paragraph.querySelector("[style*='mso-list:Ignore']");
+		if (!level || !marker) continue;
+
+		if (paragraph.previousElementSibling !== previous) lists.length = 0;
+		const type = /^\(?[\da-z]+[.)]/i.test(marker.textContent!.trim()) ? "ol" : "ul";
+		marker.remove();
+
+		lists.length = Math.min(lists.length, level);
+		if (lists.length === level && lists[level - 1].localName !== type) lists.length = level - 1;
+
+		if (lists.length < level) {
+			const list = doc.createElement(type);
+			const parent = lists[lists.length - 1]?.lastElementChild;
+			if (parent) parent.append(list);
+			else paragraph.before(list);
+			lists.push(list);
+		}
+
+		const item = doc.createElement("li");
+		item.append(...paragraph.childNodes);
+		lists[lists.length - 1].append(item);
+		paragraph.remove();
+		previous = lists[0];
+	}
+
+	return doc.body.innerHTML;
+}
+
 const BLOCKS = "p, div, li, blockquote, h1, h2, h3, h4, h5, h6, td, th, body";
 const SPLITS_INTO_SIBLINGS = "p, div, h1, h2, h3, h4, h5, h6";
 
