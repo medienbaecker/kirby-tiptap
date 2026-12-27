@@ -3,7 +3,7 @@
 	"description": "Kirby Tiptap",
 	"license": "MIT",
 	"type": "kirby-plugin",
-	"version": "6.2.0",
+	"version": "6.2.1",
 	"authors": [
 		{
 			"name": "Thomas Günther",
