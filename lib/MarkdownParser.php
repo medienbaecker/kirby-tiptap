@@ -458,6 +458,9 @@ class MarkdownParser
 			'',
 			(string)$content[0]['content'][0]['text']
 		);
+		if ($content[0]['content'][0]['text'] === '') {
+			array_shift($content[0]['content']);
+		}
 		return $content;
 	}
 
