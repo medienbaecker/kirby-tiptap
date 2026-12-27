@@ -31,6 +31,7 @@ class Converter
 		$this->config = [
 			'pageFilter' => $cli->arg('page'),
 			'dryRun' => $cli->arg('dry-run'),
+			'allFields' => $cli->arg('all-fields'),
 		];
 		$this->kirbytags = Field::kirbytagAttributes(kirby());
 	}
@@ -504,6 +505,10 @@ class Converter
 
 		foreach ($fields as $name => $field) {
 			$type = $field['type'] ?? null;
+
+			if (in_array($type, ['textarea', 'markdown', 'writer'], true) && !$this->config['allFields']) {
+				continue;
+			}
 
 			if ($type === 'textarea' || $type === 'markdown') {
 				if ($this->resolveFormat([]) === 'json') {

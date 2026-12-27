@@ -111,6 +111,12 @@ Kirby::plugin('medienbaecker/tiptap', [
 					'defaultValue' => false,
 					'noValue' => true,
 				],
+				'all-fields' => [
+					'longPrefix' => 'all-fields',
+					'description' => 'Also convert writer and textarea fields',
+					'defaultValue' => false,
+					'noValue' => true,
+				],
 			],
 			'command' => static function (CLI $cli): void {
 				$converter = new Converter($cli);
