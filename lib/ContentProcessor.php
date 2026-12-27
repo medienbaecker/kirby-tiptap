@@ -37,8 +37,10 @@ class ContentProcessor
 	public static function cleanListItemContent($node)
 	{
 		if (in_array($node['type'] ?? '', ['listItem', 'taskItem'], true) && isset($node['content'])) {
-			if (count($node['content']) === 1 && ($node['content'][0]['type'] ?? '') === 'paragraph') {
-				$node['content'] = $node['content'][0]['content'] ?? [];
+			$types = array_column($node['content'], 'type');
+			if (array_shift($types) === 'paragraph' && array_diff($types, ['bulletList', 'orderedList', 'taskList']) === []) {
+				$paragraph = array_shift($node['content']);
+				$node['content'] = [...$paragraph['content'] ?? [], ...$node['content']];
 			}
 		}
 
