@@ -224,6 +224,7 @@ export function useEditor(
 			const newEditor = new Editor({
 				content: initialContent,
 				editable: !props.disabled,
+				injectNonce: document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce,
 				extensions: withRegistry(builtIns, registryExtensions, props.extensions),
 				editorProps: {
 					scrollThreshold: belowStickyToolbar,
