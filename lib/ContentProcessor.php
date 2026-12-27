@@ -207,7 +207,7 @@ class ContentProcessor
 	 */
 	private static function trimContent(array $nodes): array
 	{
-		$blank = fn ($node) => $node['type'] === 'hardBreak' || ($node['type'] === 'text' && trim($node['text']) === '');
+		$blank = fn ($node) => $node['type'] === 'hardBreak' || trim($node['text'] ?? $node['attrs']['content'] ?? '-') === '';
 
 		while ($nodes !== [] && $blank($nodes[0])) {
 			array_shift($nodes);
