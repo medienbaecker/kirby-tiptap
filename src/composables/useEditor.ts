@@ -169,7 +169,7 @@ export function useEditor(
 					],
 				}),
 				replacements,
-				insertionGuards.configure({ format: props.format }),
+				insertionGuards.configure({ format: props.format, kirbytagAttributes: props.kirbytagAttributes }),
 				linkDialog.configure({
 					endpoints: props.endpoints,
 					format: props.format,

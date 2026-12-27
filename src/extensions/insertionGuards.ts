@@ -7,7 +7,8 @@ import type {
 	Node as ProseMirrorNode,
 	ResolvedPos,
 } from "@tiptap/pm/model";
-import { findKirbyTagRanges } from "../utils/kirbyTags";
+import { findKirbyTagRanges, parseKirbyTag } from "../utils/kirbyTags";
+import type { KirbytagsMap } from "../types";
 import { HTML_RAW } from "./rawSource";
 
 const FORMATTING_MARKS = new Set(["bold", "italic", "strike"]);
@@ -15,6 +16,7 @@ const GUARDED_MARKS = new Set([...FORMATTING_MARKS, "code"]);
 
 interface InsertionGuardsOptions {
 	format?: "json" | "markdown";
+	kirbytagAttributes?: KirbytagsMap;
 }
 
 // Plugin state is the only carrier the guards can read from a bare EditorState
@@ -78,15 +80,23 @@ function posToCharIndex(block: ProseMirrorNode, parentOffset: number): number {
 	return chars;
 }
 
-function breaksInTagsToText(state: EditorState): Transaction | null {
+const knownTagRanges = (text: string, tags?: KirbytagsMap): [number, number][] =>
+	findKirbyTagRanges(text).filter(
+		([start, end]) => !tags || Object.prototype.hasOwnProperty.call(tags, parseKirbyTag(text.slice(start, end), tags)._type)
+	);
+
+function breaksInTagsToText(state: EditorState, tags?: KirbytagsMap): Transaction | null {
 	const transaction = state.tr;
 
 	state.doc.descendants((node, pos) => {
 		if (node.type.spec.code) return false;
 		if (!node.isTextblock) return;
 
-		const text = node.textBetween(0, node.content.size, undefined, (leaf) => (leaf.type.name === "hardBreak" ? "\n" : "\ufffc"));
-		const ranges = findKirbyTagRanges(text);
+		let text = "";
+		node.forEach((child) => {
+			text += child.type.name === "hardBreak" ? "\n" : child.text ?? "\ufffc".repeat(child.nodeSize);
+		});
+		const ranges = knownTagRanges(text, tags);
 		node.forEach((child, offset) => {
 			if (child.type.name !== "hardBreak" || !ranges.some(([start, end]) => offset > start && offset < end)) return;
 			transaction.insertText("\n", pos + 1 + offset, pos + 2 + offset);
@@ -96,14 +106,14 @@ function breaksInTagsToText(state: EditorState): Transaction | null {
 	return transaction.docChanged ? transaction : null;
 }
 
-function lineBreaks(doc: ProseMirrorNode): number[] {
+function lineBreaks(doc: ProseMirrorNode, tags?: KirbytagsMap): number[] {
 	const positions: number[] = [];
 
 	doc.descendants((node, pos) => {
 		if (node.type.spec.code) return false;
 		if (!node.isTextblock) return;
 
-		const ranges = findKirbyTagRanges(textOf(node));
+		const ranges = knownTagRanges(textOf(node), tags);
 		node.forEach((child, offset) => {
 			if (!child.text?.includes("\n") || child.marks.some((mark) => mark.type.name === "kirbytagRaw")) return;
 			for (const { index } of child.text.matchAll(/\n/g)) {
@@ -116,13 +126,13 @@ function lineBreaks(doc: ProseMirrorNode): number[] {
 	return positions;
 }
 
-function newLineBreaksToNodes(transactions: readonly Transaction[], oldState: EditorState, state: EditorState): Transaction | null {
+function newLineBreaksToNodes(transactions: readonly Transaction[], oldState: EditorState, state: EditorState, tags?: KirbytagsMap): Transaction | null {
 	if (transactions.some((transaction) => transaction.getMeta("preventUpdate"))) return null;
 
 	const stored = new Set(
-		lineBreaks(oldState.doc).map((position) => transactions.reduce((pos, { mapping }) => mapping.map(pos), position))
+		lineBreaks(oldState.doc, tags).map((position) => transactions.reduce((pos, { mapping }) => mapping.map(pos), position))
 	);
-	const positions = lineBreaks(state.doc).filter((position) => !stored.has(position));
+	const positions = lineBreaks(state.doc, tags).filter((position) => !stored.has(position));
 	if (!positions.length) return null;
 
 	const transaction = state.tr;
@@ -179,6 +189,7 @@ export const InsertionGuards = Extension.create<InsertionGuardsOptions>({
 
 	addProseMirrorPlugins() {
 		const markdown = this.options.format === "markdown";
+		const { kirbytagAttributes } = this.options;
 
 		return [
 			new Plugin({
@@ -219,7 +230,7 @@ export const InsertionGuards = Extension.create<InsertionGuardsOptions>({
 				appendTransaction(transactions, oldState, newState) {
 					if (!transactions.some((tr) => tr.docChanged)) return null;
 
-					const breaks = breaksInTagsToText(newState) ?? newLineBreaksToNodes(transactions, oldState, newState);
+					const breaks = breaksInTagsToText(newState, kirbytagAttributes) ?? newLineBreaksToNodes(transactions, oldState, newState, kirbytagAttributes);
 					if (breaks) return breaks;
 
 					// A KirbyTag's source must carry uniform marks, or it splits into
