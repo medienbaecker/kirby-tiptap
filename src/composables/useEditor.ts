@@ -75,6 +75,15 @@ interface UseEditorReturn {
 const buttonName = (btn: ButtonItem): string =>
 	typeof btn === "string" ? btn : "headings" in btn ? "headings" : btn.type;
 
+const belowStickyToolbar = {
+	get top() {
+		return parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 5;
+	},
+	right: 5,
+	bottom: 5,
+	left: 5,
+};
+
 export function fitsSchema(schema: Schema, content: TiptapDocument | string): boolean {
 	if (typeof content === "string") return true;
 
@@ -217,6 +226,8 @@ export function useEditor(
 				editable: !props.disabled,
 				extensions: withRegistry(builtIns, registryExtensions, props.extensions),
 				editorProps: {
+					scrollThreshold: belowStickyToolbar,
+					scrollMargin: belowStickyToolbar,
 					handlePaste: eventHandlers.handlePaste,
 					handleDrop: eventHandlers.handleDrop,
 					handleDOMEvents: {
