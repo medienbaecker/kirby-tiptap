@@ -39,27 +39,27 @@ export function useContent(
 	props: ContentProps,
 	emit: (event: string, value: { json: string }) => void,
 	lastEmittedJson: Ref<string | null>,
-	published: () => unknown
+	original: () => unknown
 ): UseContentReturn {
-	let publishedCache: { source: string; node: ProseMirrorNode } | null = null;
+	let originalCache: { source: string; node: ProseMirrorNode } | null = null;
 
-	const publishedIfUnchanged = (editorInstance: Editor, json: string, content: TiptapDocument): string => {
-		const source = published();
+	const originalIfUnchanged = (editorInstance: Editor, json: string, content: TiptapDocument): string => {
+		const source = original();
 		if (typeof source !== "string" || source === "" || source === json) {
 			return json;
 		}
 
 		try {
-			if (publishedCache?.source !== source) {
+			if (originalCache?.source !== source) {
 				const doc = JSON.parse(source);
 				if (doc?.type !== "doc") return json;
-				publishedCache = { source, node: comparable(editorInstance, doc) };
+				originalCache = { source, node: comparable(editorInstance, doc) };
 			}
 		} catch {
 			return json;
 		}
 
-		return comparable(editorInstance, content).eq(publishedCache.node) ? source : json;
+		return comparable(editorInstance, content).eq(originalCache.node) ? source : json;
 	};
 
 	const isEditorContent = (editorInstance: Editor, doc: TiptapDocument): boolean =>
@@ -120,7 +120,7 @@ export function useContent(
 			? ""
 			: JSON.stringify({ type: "doc", content: content.content, inline: props.inline }, null, props.pretty ? 2 : 0);
 
-		lastEmittedJson.value = publishedIfUnchanged(editorInstance, json, content);
+		lastEmittedJson.value = originalIfUnchanged(editorInstance, json, content);
 		emit("input", { json: lastEmittedJson.value });
 	};
 

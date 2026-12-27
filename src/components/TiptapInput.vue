@@ -25,6 +25,7 @@ export default {
 		const instance = getCurrentInstance()
 		const lastEmittedJson = ref(null)
 		const isEmpty = ref(true)
+		let loadedValue = props.value
 
 		const { parseContent, emitContent, isEditorContent } = useContent(
 			props,
@@ -32,7 +33,7 @@ export default {
 			lastEmittedJson,
 			() => props.endpoints?.field === `${props.endpoints?.model}/fields/${props.name}`
 				? instance.proxy.$panel.content.version('latest')[props.name]
-				: undefined
+				: loadedValue
 		)
 
 		const { editor, allowedButtons, createEditor } = useEditor(
@@ -62,6 +63,7 @@ export default {
 		// Watch for external value changes
 		watch(() => props.value, (newValue, oldValue) => {
 			if (newValue === oldValue || newValue === lastEmittedJson.value) return
+			loadedValue = newValue
 			if (props.format === 'markdown' && isCurrentContent(newValue)) return
 
 			lastEmittedJson.value = null
