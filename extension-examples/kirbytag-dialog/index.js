@@ -7,12 +7,8 @@
  * lowercase; link and file tags have their own dialogs.
  */
 (function () {
-	window.kirbyTiptap = window.kirbyTiptap || {};
-	window.kirbyTiptap.registry = window.kirbyTiptap.registry || {
-		extensions: [],
-		buttons: [],
-		shortcuts: [],
-	};
+	window.kirbyTiptap ??= {};
+	window.kirbyTiptap.registry ??= { extensions: [], buttons: [], shortcuts: [] };
 
 	const dialogTags = ["date", "gist"];
 

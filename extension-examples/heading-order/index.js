@@ -19,12 +19,8 @@
  *     - headingOrder
  */
 (function () {
-	window.kirbyTiptap = window.kirbyTiptap || {};
-	window.kirbyTiptap.registry = window.kirbyTiptap.registry || {
-		extensions: [],
-		buttons: [],
-		shortcuts: [],
-	};
+	window.kirbyTiptap ??= {};
+	window.kirbyTiptap.registry ??= { extensions: [], buttons: [], shortcuts: [] };
 
 	function check(state, storage, Decoration, DecorationSet) {
 		const decorations = [];

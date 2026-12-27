@@ -1,20 +1,16 @@
 /**
- * Code block with language selection.
+ * Example: Code block with language selection
  *
- * Replaces the built-in codeBlock with one that has a language attribute.
- * Uses the same "codeBlock" name so the built-in version is disabled.
+ * Extends the built-in codeBlock: a language menu on its button, the
+ * language above the code, and Tab for a tab character.
  *
  * Frontend snippet renders <code class="language-xxx"> for Prism / Highlight.js.
  */
 (function () {
-	window.kirbyTiptap = window.kirbyTiptap || {};
-	window.kirbyTiptap.registry = window.kirbyTiptap.registry || {
-		extensions: [],
-		buttons: [],
-		shortcuts: [],
-	};
+	window.kirbyTiptap ??= {};
+	window.kirbyTiptap.registry ??= { extensions: [], buttons: [], shortcuts: [] };
 
-	var LANGUAGES = [
+	const LANGUAGES = [
 		{ value: null, label: "Plain" },
 		{ value: "javascript", label: "JavaScript" },
 		{ value: "php", label: "PHP" },
@@ -29,11 +25,11 @@
 		name: "codeBlock",
 
 		create({ tiptap, extensions }) {
-			var { mergeAttributes } = tiptap.core;
+			const { mergeAttributes } = tiptap.core;
 
 			return extensions.codeBlock.extend({
 				renderHTML({ node, HTMLAttributes }) {
-					var lang = node.attrs.language;
+					const lang = node.attrs.language;
 					return [
 						"pre",
 						mergeAttributes(HTMLAttributes),
@@ -63,7 +59,7 @@
 				command: ({ editor }) => editor.chain().focus().toggleCodeBlock().run(),
 				activeCheck: ({ editor }) => editor.isActive("codeBlock"),
 				dropdown: ({ editor }) => {
-					var items = LANGUAGES.map((lang) => ({
+					const items = LANGUAGES.map((lang) => ({
 						label: lang.label,
 						click: () => {
 							if (editor.isActive("codeBlock")) {

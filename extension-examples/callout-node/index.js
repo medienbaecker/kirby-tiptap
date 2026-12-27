@@ -17,12 +17,8 @@
  * example registers its own in snippets/callout.php.
  */
 (function () {
-	window.kirbyTiptap = window.kirbyTiptap || {};
-	window.kirbyTiptap.registry = window.kirbyTiptap.registry || {
-		extensions: [],
-		buttons: [],
-		shortcuts: [],
-	};
+	window.kirbyTiptap ??= {};
+	window.kirbyTiptap.registry ??= { extensions: [], buttons: [], shortcuts: [] };
 
 	window.kirbyTiptap.registry.extensions.push({
 		name: "callout",

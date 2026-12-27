@@ -8,12 +8,8 @@
  * Return true from the command to indicate the shortcut was handled.
  */
 (function () {
-	window.kirbyTiptap = window.kirbyTiptap || {};
-	window.kirbyTiptap.registry = window.kirbyTiptap.registry || {
-		extensions: [],
-		buttons: [],
-		shortcuts: [],
-	};
+	window.kirbyTiptap ??= {};
+	window.kirbyTiptap.registry ??= { extensions: [], buttons: [], shortcuts: [] };
 
 	window.kirbyTiptap.registry.shortcuts.push({
 		name: "insertHorizontalRule",
