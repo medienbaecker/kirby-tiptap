@@ -12,6 +12,9 @@ import { extendsSelection } from '../extensions/kirbytag';
 import { pill } from '../utils/pill';
 import Pill from './Pill.vue';
 
+const keepDialogOnDoubleClick = () =>
+	window.addEventListener('mousedown', (event) => event.detail > 1 && event.stopPropagation(), { capture: true, once: true });
+
 export default {
 	components: { NodeViewWrapper, Pill },
 
@@ -35,6 +38,7 @@ export default {
 			if (event.metaKey || event.ctrlKey || event.shiftKey) return;
 			event.preventDefault();
 			if (!this.editor.isEditable) return;
+			keepDialogOnDoubleClick();
 			this.editor.chain().setNodeSelection(this.getPos()).editKirbytag().run();
 		}
 	}
