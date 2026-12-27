@@ -42,7 +42,7 @@
 					const button = document.createElement("button");
 					button.type = "button";
 					button.style.setProperty("--depth", heading.node.attrs.level - topLevel);
-					button.textContent = heading.node.textContent;
+					button.textContent = view.nodeDOM(heading.position).textContent;
 					button.addEventListener("click", () => jump(heading));
 					return button;
 				})
