@@ -1,5 +1,4 @@
 import { Mark, Node } from "@tiptap/core";
-import { tagsAsText } from "./codeBlock";
 
 const HTML_ATTRS = String.raw`(?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*)?`;
 
@@ -20,8 +19,12 @@ export const KirbytagRaw = Mark.create({
 	code: true,
 	inclusive: false,
 
+	parseHTML() {
+		return [{ tag: "span[data-kirbytag-raw]" }];
+	},
+
 	renderHTML() {
-		return ["span", 0];
+		return ["span", { "data-kirbytag-raw": "" }, 0];
 	},
 });
 
@@ -33,10 +36,11 @@ export const KirbytagRaw = Mark.create({
 export const RawSource = Node.create({
 	name: "rawSource",
 	group: "block",
-	content: "inline*",
+	content: "text*",
 	marks: "",
 	code: true,
 	defining: true,
+	isolating: true,
 
 	// Legacy docs stored the source in an attribute
 	addAttributes() {
@@ -45,17 +49,13 @@ export const RawSource = Node.create({
 
 	parseHTML() {
 		return [
-			{ tag: "pre[data-raw-source]", preserveWhitespace: "full" },
-			{ tag: "pre[data-raw-markdown-table]", preserveWhitespace: "full" },
+			{ tag: "pre[data-raw-source]", priority: 60, preserveWhitespace: "full" },
+			{ tag: "pre[data-raw-markdown-table]", priority: 60, preserveWhitespace: "full" },
 		];
 	},
 
 	renderHTML() {
 		return ["pre", { "data-raw-source": "" }, 0];
-	},
-
-	addProseMirrorPlugins() {
-		return [tagsAsText(this.name)];
 	},
 
 	addKeyboardShortcuts() {
