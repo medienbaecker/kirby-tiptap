@@ -61,7 +61,7 @@ export const pill = (text: string, model: string, attributes?: KirbytagsMap) => 
 
 	if (isFileTag(text)) {
 		icon = linked ? "loader" : type;
-		full = item?.filename ?? uuid;
+		full = label || (item?.filename ?? uuid);
 		link = panelLink ?? webUrl(uuid);
 	} else if (isLinkTag(text)) {
 		icon = linkIcon(type, href);
@@ -76,7 +76,7 @@ export const pill = (text: string, model: string, attributes?: KirbytagsMap) => 
 		item === undefined
 			? { image: { icon } }
 			: item
-				? { image: { cover: true, ...item.image } }
+				? { image: { ...item.image, cover: true } }
 				: { image: { icon: "alert", alt: window.panel.t("tiptap.kirbytag.missing") }, theme: "negative" };
 
 	const shown = shortUrl(full);
