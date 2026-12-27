@@ -215,19 +215,13 @@ class Converter
 
 			case 'top-markdown':
 				$label = $this->fieldLabel($fieldName, $code);
-				$decoded = json_decode($value, true);
-				if (is_array($decoded) === false || ($decoded['type'] ?? null) !== 'doc') {
+				if (static::document($value) === null) {
 					$this->cli->dim()->out('  - ' . $label . ': already markdown');
 					break;
 				}
-				$result = $this->docToMarkdown($decoded, $value, $model, $entry);
-				if (isset($result['markdown'])) {
-					$updates[$fieldName] = $result['markdown'];
-					$this->toMarkdown++;
-					$this->reportConversion($label, $result);
-				} else {
-					$this->skipped++;
-					$this->cli->yellow()->out('  ! ' . $label . ': skipped (' . $result['reason'] . ')');
+				$markdown = $this->storedToMarkdown($value, $label, $model, $entry);
+				if ($markdown !== null) {
+					$updates[$fieldName] = $markdown;
 				}
 				break;
 
@@ -257,27 +251,13 @@ class Converter
 				continue;
 			}
 			foreach ($entry['subfields'] as $key => $options) {
-				$stored = $row[$key] ?? null;
-				if (is_string($stored) === false || trim($stored) === '') {
-					continue;
-				}
-				$decoded = json_decode($stored, true);
-				if (is_array($decoded) === false || ($decoded['type'] ?? null) !== 'doc') {
-					continue;
-				}
 				$path = $single
 					? $entry['field'] . '.' . $key
 					: $entry['field'] . '[' . $index . '].' . $key;
-				$label = $this->fieldLabel($path, $code);
-				$result = $this->docToMarkdown($decoded, $stored, $model, $options);
-				if (isset($result['markdown'])) {
-					$list[$index][$key] = $result['markdown'];
+				$markdown = $this->storedToMarkdown($row[$key] ?? null, $this->fieldLabel($path, $code), $model, $options);
+				if ($markdown !== null) {
+					$list[$index][$key] = $markdown;
 					$changed = true;
-					$this->toMarkdown++;
-					$this->reportConversion($label, $result);
-				} else {
-					$this->skipped++;
-					$this->cli->yellow()->out('  ! ' . $label . ': skipped (' . $result['reason'] . ')');
 				}
 			}
 		}
@@ -334,32 +314,45 @@ class Converter
 
 	private function convertBlock(array &$block, array $map, string $path, ?string $code, $model, bool &$changed): void
 	{
-		$fields = $map[$block['type'] ?? ''] ?? null;
-		if ($fields === null) {
-			return;
+		foreach ($map[$block['type'] ?? ''] ?? [] as $key => $options) {
+			$markdown = $this->storedToMarkdown($block['content'][$key] ?? null, $this->fieldLabel($path . '.' . $key, $code), $model, $options);
+			if ($markdown !== null) {
+				$block['content'][$key] = $markdown;
+				$changed = true;
+			}
+		}
+	}
+
+	/**
+	 * The Tiptap document in a stored value, null for any other value
+	 */
+	private static function document(mixed $stored): ?array
+	{
+		$document = is_string($stored) ? json_decode($stored, true) : null;
+
+		return is_array($document) && ($document['type'] ?? null) === 'doc' ? $document : null;
+	}
+
+	/**
+	 * The Markdown for a stored document, null when there is nothing to convert
+	 */
+	private function storedToMarkdown(mixed $stored, string $label, $model, array $entry): ?string
+	{
+		$document = static::document($stored);
+		if ($document === null) {
+			return null;
 		}
 
-		foreach ($fields as $key => $options) {
-			$stored = $block['content'][$key] ?? null;
-			if (is_string($stored) === false || trim($stored) === '') {
-				continue;
-			}
-			$decoded = json_decode($stored, true);
-			if (is_array($decoded) === false || ($decoded['type'] ?? null) !== 'doc') {
-				continue;
-			}
-			$label = $this->fieldLabel($path . '.' . $key, $code);
-			$result = $this->docToMarkdown($decoded, $stored, $model, $options);
-			if (isset($result['markdown'])) {
-				$block['content'][$key] = $result['markdown'];
-				$changed = true;
-				$this->toMarkdown++;
-				$this->reportConversion($label, $result);
-			} else {
-				$this->skipped++;
-				$this->cli->yellow()->out('  ! ' . $label . ': skipped (' . $result['reason'] . ')');
-			}
+		$result = $this->docToMarkdown($document, $stored, $model, $entry);
+		if (isset($result['markdown']) === false) {
+			$this->skipped++;
+			$this->cli->yellow()->out('  ! ' . $label . ': skipped (' . $result['reason'] . ')');
+			return null;
 		}
+
+		$this->toMarkdown++;
+		$this->reportConversion($label, $result);
+		return $result['markdown'];
 	}
 
 	private function fieldLabel(string $path, ?string $code): string
@@ -374,8 +367,7 @@ class Converter
 		?int &$links = null
 	): ?string {
 		// Skip content that's already Tiptap JSON
-		$decoded = json_decode($text, true);
-		if (is_array($decoded) && ($decoded['type'] ?? null) === 'doc') {
+		if (static::document($text) !== null) {
 			return null;
 		}
 
@@ -494,7 +486,7 @@ class Converter
 	{
 		$html = preg_replace('/<(br|hr)\s*\/>/i', '<$1>', $html);
 		$html = preg_replace('/\s*class="language-[^"]*"/', '', $html);
-		// The snippet renderer entity-encodes non-ASCII, Parsedown does not
+		// The snippet renderer escapes quotes, Parsedown does not
 		$html = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 		// Smartypants only reaches the markdown side
 		$html = str_replace(
