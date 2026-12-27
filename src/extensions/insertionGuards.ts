@@ -2,7 +2,7 @@ import { Extension } from "@tiptap/core";
 import type { Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { AddMarkStep, ReplaceAroundStep } from "@tiptap/pm/transform";
-import type { EditorState } from "@tiptap/pm/state";
+import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type {
 	Node as ProseMirrorNode,
 	ResolvedPos,
@@ -85,6 +85,32 @@ function posToCharIndex(block: ProseMirrorNode, parentOffset: number): number {
 	});
 
 	return chars;
+}
+
+function lineBreaksToNodes(state: EditorState): Transaction | null {
+	const positions: number[] = [];
+
+	state.doc.descendants((node, pos) => {
+		if (node.type.spec.code) return false;
+		if (!node.isTextblock) return;
+
+		const ranges = findKirbyTagRanges(textOf(node));
+		node.forEach((child, offset) => {
+			if (!child.text?.includes("\n") || child.marks.some((mark) => mark.type.name === "kirbytagRaw")) return;
+			for (const { index } of child.text.matchAll(/\n/g)) {
+				const char = posToCharIndex(node, offset + index);
+				if (!ranges.some(([start, end]) => char > start && char < end)) positions.push(pos + 1 + offset + index);
+			}
+		});
+	});
+
+	if (!positions.length) return null;
+
+	const transaction = state.tr;
+	for (const position of positions.reverse()) {
+		transaction.replaceWith(position, position + 1, state.schema.nodes.hardBreak.create());
+	}
+	return transaction;
 }
 
 /**
@@ -198,6 +224,9 @@ export const InsertionGuards = Extension.create<InsertionGuardsOptions>({
 				},
 				appendTransaction(transactions, _oldState, newState) {
 					if (!transactions.some((tr) => tr.docChanged)) return null;
+
+					const breaks = lineBreaksToNodes(newState);
+					if (breaks) return breaks;
 
 					// A KirbyTag's source must carry uniform marks, or it splits into
 					// several text nodes and stops being detected. Strip disallowed
