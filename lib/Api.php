@@ -27,9 +27,9 @@ class Api
 
 					return $field->upload($this, $uploads, fn($file, $parent) => [
 						'filename' => $file->filename(),
-						'dragText' => $file->panel()->dragText(
+						'dragText' => Api::processKirbyTag($file->panel()->dragText(
 							absolute: $field->model()::class !== $parent::class || $field->model()->is($parent) === false
-						),
+						), Field::getUuidConfig(), $field->model()),
 					]);
 				}
 			],

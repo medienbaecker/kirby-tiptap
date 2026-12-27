@@ -203,7 +203,7 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 	const { context, initial, value, fieldValues: initialValues } = await prepare(editor, options, fields, endpoints);
 	const restoreSelection = restoreSelectionAt(editor);
 	let submitting = false;
-	let cancelled = false;
+	let closed = false;
 
 	await panel.dialog.open(`${endpoints.field}/files`, {
 		query: {
@@ -214,8 +214,10 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 			values: JSON.stringify(initialValues),
 		},
 		on: {
+			closed: () => {
+				closed = true;
+			},
 			cancel: () => {
-				cancelled = true;
 				restoreSelection();
 			},
 			...(options.uploads ? { drop: (files: FileList) => upload(editor, options, files, context.replaceRange) } : {}),
@@ -227,42 +229,39 @@ const openDialog = async (editor: Editor, options: FileDialogOptions): Promise<v
 
 				if (submitting) return;
 				submitting = true;
-				const fieldValues = await tiptapValuesToMarkdown(values, fields, endpoints).finally(() => {
-					submitting = false;
-				});
-				if (cancelled) return;
-				if (typeof fieldValues === "string") {
-					panel.notification.error(invalidField(fieldValues, fields));
-					return;
-				}
 
-				const unsavable = unsavableValue(
-					tag,
-					fieldValues,
-					fields,
-					kirbytagAttributes,
-					options.format
-				);
-				if (unsavable) {
-					panel.notification.error(unsavable);
-					return;
-				}
+				try {
+					const fieldValues = await tiptapValuesToMarkdown(values, fields, endpoints);
+					if (typeof fieldValues === "string") {
+						if (!closed) panel.notification.error(invalidField(fieldValues, fields));
+						return;
+					}
 
-				panel.dialog.close();
+					const unsavable = unsavableValue(tag, fieldValues, fields, kirbytagAttributes, options.format);
+					if (unsavable) {
+						if (!closed) panel.notification.error(unsavable);
+						return;
+					}
 
-				restoreSelection(async () => {
 					// Same file as before, or a URL or missing file: keep the original reference so
 					// editing attributes doesn't rewrite filename → UUID
 					const originalReference =
 						context.isEditing && initial.uuid && (!file || value[0] === (file.uuid ?? file.id)) ? initial.uuid : null;
 					const content = await buildTag(file, tag, fieldValues, originalReference, options);
+					if (closed) return;
 
-					if (context.isEditing && context.replaceRange) {
-						replaceTag(editor, context.replaceRange, content);
-					} else {
-						editor.commands.insertContent({ type: "text", text: content });
-					}
-				});
+					panel.dialog.close();
+
+					restoreSelection(() => {
+						if (context.isEditing && context.replaceRange) {
+							replaceTag(editor, context.replaceRange, content);
+						} else {
+							editor.commands.insertContent({ type: "text", text: content });
+						}
+					});
+				} finally {
+					submitting = false;
+				}
 			},
 		},
 	});

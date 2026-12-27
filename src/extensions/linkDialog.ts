@@ -66,6 +66,8 @@ const openDialog = (editor: Editor, options: LinkDialogOptions): void => {
 	const panel = window.panel;
 	const context = getTagEditingContext(editor, isLinkTag);
 	const fields = buildFields(options.links);
+	let submitting = false;
+	let closed = false;
 
 	panel.dialog.open({
 		component: "tiptap-link-dialog",
@@ -77,6 +79,9 @@ const openDialog = (editor: Editor, options: LinkDialogOptions): void => {
 			tags: options.kirbytagAttributes,
 		},
 		on: {
+			closed: () => {
+				closed = true;
+			},
 			cancel: () => {
 				panel.dialog.close();
 				editor.chain().focus().run();
@@ -111,12 +116,16 @@ const openDialog = (editor: Editor, options: LinkDialogOptions): void => {
 					return;
 				}
 
-				panel.dialog.close();
+				if (submitting) return;
+				submitting = true;
 
 				// Convert permalinks to page:// or file:// format
 				values.href = normalizeHref(values.href);
 
 				const kirbyTag = await processKirbyTagApi(generateLinkTag(values), options.endpoints, panel);
+				if (closed) return;
+
+				panel.dialog.close();
 				if (context.isEditing && context.replaceRange) {
 					replaceTag(editor, context.replaceRange, kirbyTag);
 				} else {

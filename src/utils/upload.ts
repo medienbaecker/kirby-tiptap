@@ -1,6 +1,6 @@
 import type { Panel } from "kirby-types";
 import type { UploadsConfig, EndpointsConfig } from "../types";
-import { getFieldApiPath, processKirbyTagApi } from "./kirbyTags";
+import { getFieldApiPath } from "./kirbyTags";
 
 export interface UploadedFile {
 	dragText?: string;
@@ -21,7 +21,7 @@ interface UploadOptions {
 	on: {
 		cancel: () => void;
 		error?: (error: Error) => void;
-		complete: (files: unknown[]) => Promise<void>;
+		complete: (files: unknown[]) => void;
 	};
 }
 
@@ -38,9 +38,8 @@ export function buildUploadOptions(
 		on: {
 			cancel: handlers.cancel,
 			error: handlers.error,
-			complete: async (files: unknown[]) => {
-				const dragTexts = (files as UploadedFile[]).map((file) => file.dragText).filter((text) => text !== undefined);
-				handlers.done(await Promise.all(dragTexts.map((text) => processKirbyTagApi(text, endpoints, panel))));
+			complete: (files: unknown[]) => {
+				handlers.done((files as UploadedFile[]).map((file) => file.dragText).filter((text) => text !== undefined));
 			},
 		},
 	};

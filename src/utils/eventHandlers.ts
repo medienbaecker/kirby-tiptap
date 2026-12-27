@@ -2,6 +2,7 @@ import type { Ref } from "vue";
 import type { Editor } from "@tiptap/vue-3";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Slice } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import type { Panel, PanelHelpers } from "kirby-types";
 import { validateInput, generateLinkTag, splitHref } from "./inputValidation";
 import { processPlainTextParagraphs } from "./contentProcessing";
@@ -109,19 +110,25 @@ export async function handleTextDrop(
 	endpoints: EndpointsConfig | null = null,
 	panel: Panel | null = null
 ): Promise<void> {
-	const pos = coordinates.pos;
-	const prevChar =
-		pos > 0 ? editorRef.value?.state.doc.textBetween(pos - 1, pos) : "";
-	const nextChar = editorRef.value?.state.doc.textBetween(pos, Math.min(pos + 1, editorRef.value.state.doc.content.size));
-	const needsSpace = prevChar && prevChar !== " ";
+	const editor = editorRef.value;
+	let pos = coordinates.pos;
+	const follow = ({ transaction, appendedTransactions }: { transaction: Transaction; appendedTransactions: Transaction[] }) => {
+		pos = [transaction, ...appendedTransactions].reduce((position, { mapping }) => mapping.map(position), pos);
+	};
 
 	// Process dragText through API for UUID conversion
+	editor?.on("transaction", follow);
 	let content = await processKirbyTagApi(dragText, endpoints, panel);
+	editor?.off("transaction", follow);
+
+	const prevChar = pos > 0 ? editor?.state.doc.textBetween(pos - 1, pos) : "";
+	const nextChar = editor?.state.doc.textBetween(pos, Math.min(pos + 1, editor.state.doc.content.size));
+	const needsSpace = prevChar && prevChar !== " ";
 
 	content = needsSpace ? " " + content : content;
 	if (/[\p{L}\p{N}]/u.test(nextChar ?? "")) content += " ";
 
-	editorRef.value
+	editor
 		?.chain()
 		.focus()
 		.insertContentAt(pos, { type: "text", text: content })
