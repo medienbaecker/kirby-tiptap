@@ -18,7 +18,7 @@ interface ContentProps {
 
 interface UseContentReturn {
 	parseContent: (value: string | TiptapDocument) => TiptapDocument | string;
-	emitContent: (editorInstance: Editor | null) => void;
+	emitContent: (editorInstance: Editor) => void;
 	isEditorContent: (editorInstance: Editor, doc: TiptapDocument) => boolean;
 }
 
@@ -38,13 +38,13 @@ const comparable = (editorInstance: Editor, doc: TiptapDocument): ProseMirrorNod
 export function useContent(
 	props: ContentProps,
 	emit: (event: string, value: { json: string }) => void,
-	lastEmittedJson?: Ref<string | null>,
-	published?: () => unknown
+	lastEmittedJson: Ref<string | null>,
+	published: () => unknown
 ): UseContentReturn {
 	let publishedCache: { source: string; node: ProseMirrorNode } | null = null;
 
 	const publishedIfUnchanged = (editorInstance: Editor, json: string, content: TiptapDocument): string => {
-		const source = published?.();
+		const source = published();
 		if (typeof source !== "string" || source === "" || source === json) {
 			return json;
 		}
@@ -104,77 +104,24 @@ export function useContent(
 	};
 
 	/**
-	 * Checks if content is effectively empty
-	 * Considers content empty if it has no nodes or only empty paragraphs
-	 * Special case: headings are never considered empty
+	 * A lone empty paragraph is no content; any other lone node
+	 * (heading, hr, registry atoms) is
 	 */
-	const isContentEmpty = (content: TiptapDocument): boolean => {
-		// Check if content array exists and has items
-		if (!Array.isArray(content.content) || content.content.length === 0) {
-			return true;
-		}
-
-		// A lone node is only "empty" if it's an empty paragraph; any other one
-		// (heading, hr, registry atoms) is real content.
-		if (content.content.length === 1) {
-			const firstNode = content.content[0] as TiptapNode;
-
-			return (
-				firstNode.type === "paragraph" &&
-				(!Array.isArray(firstNode.content) || firstNode.content.length === 0)
-			);
-		}
-
-		return false;
-	};
+	const isContentEmpty = ({ content: [first, ...rest] }: TiptapDocument): boolean =>
+		rest.length === 0 && first.type === "paragraph" && !first.content?.length;
 
 	/**
-	 * Emits content changes to parent component
-	 * Formats editor content as JSON
+	 * Emits the editor content as JSON. Markdown fields are converted
+	 * server-side by the field's save handler
 	 */
-	const emitContent = (editorInstance: Editor | null): void => {
-		if (!editorInstance) {
-			emit("input", { json: "" });
-			if (lastEmittedJson) {
-				lastEmittedJson.value = "";
-			}
-			return;
-		}
-
+	const emitContent = (editorInstance: Editor): void => {
 		const content = kirbytagsToText(editorInstance.getJSON() as TiptapDocument);
+		const json = isContentEmpty(content)
+			? ""
+			: JSON.stringify({ type: "doc", content: content.content, inline: props.inline }, null, props.pretty ? 2 : 0);
 
-		if (!content || !content.content) {
-			emit("input", { json: "" });
-			if (lastEmittedJson) {
-				lastEmittedJson.value = "";
-			}
-			return;
-		}
-
-		const isEmpty = isContentEmpty(content);
-
-		// Markdown fields are converted server-side by the field's save handler
-		let json = "";
-		if (!isEmpty) {
-			json = JSON.stringify(
-				{
-					type: "doc",
-					content: content.content,
-					inline: props.inline,
-				},
-				null,
-				props.pretty ? 2 : 0
-			);
-		}
-
-		json = publishedIfUnchanged(editorInstance, json, content);
-
-		emit("input", { json });
-
-		// Track the emitted JSON to differentiate from external value changes
-		if (lastEmittedJson) {
-			lastEmittedJson.value = json;
-		}
+		lastEmittedJson.value = publishedIfUnchanged(editorInstance, json, content);
+		emit("input", { json: lastEmittedJson.value });
 	};
 
 	return {

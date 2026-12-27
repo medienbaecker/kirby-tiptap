@@ -11,11 +11,6 @@ import { buildUploadOptions } from "./upload";
 import { processKirbyTagApi, unsavableValue } from "./kirbyTags";
 import type { UploadsConfig, EndpointsConfig, KirbytagsMap } from "../types";
 
-interface Coordinates {
-	pos: number;
-	inside?: number;
-}
-
 const isOnlyFileNames = (text: string, files: FileList): boolean => {
 	const names = Array.from(files, (file) => file.name.normalize());
 
@@ -103,33 +98,28 @@ export function createPasteHandler(
 /**
  * Handles text drop operations (pages, files) with API-based UUID conversion
  */
-export async function handleTextDrop(
-	editorRef: Ref<Editor | null>,
-	coordinates: Coordinates,
+async function handleTextDrop(
+	editor: Editor,
+	pos: number,
 	dragText: string,
-	endpoints: EndpointsConfig | null = null,
-	panel: Panel | null = null
+	endpoints: EndpointsConfig | undefined,
+	panel: Panel
 ): Promise<void> {
-	const editor = editorRef.value;
-	let pos = coordinates.pos;
 	const follow = ({ transaction, appendedTransactions }: { transaction: Transaction; appendedTransactions: Transaction[] }) => {
 		pos = [transaction, ...appendedTransactions].reduce((position, { mapping }) => mapping.map(position), pos);
 	};
 
 	// Process dragText through API for UUID conversion
-	editor?.on("transaction", follow);
+	editor.on("transaction", follow);
 	let content = await processKirbyTagApi(dragText, endpoints, panel);
-	editor?.off("transaction", follow);
+	editor.off("transaction", follow);
 
-	const prevChar = pos > 0 ? editor?.state.doc.textBetween(pos - 1, pos) : "";
-	const nextChar = editor?.state.doc.textBetween(pos, Math.min(pos + 1, editor.state.doc.content.size));
-	const needsSpace = prevChar && prevChar !== " ";
-
-	content = needsSpace ? " " + content : content;
-	if (/[\p{L}\p{N}]/u.test(nextChar ?? "")) content += " ";
+	const { doc } = editor.state;
+	if (/[^ ]/.test(doc.textBetween(Math.max(pos - 1, 0), pos))) content = " " + content;
+	if (/[\p{L}\p{N}]/u.test(doc.textBetween(pos, Math.min(pos + 1, doc.content.size)))) content += " ";
 
 	editor
-		?.chain()
+		.chain()
 		.focus()
 		.insertContentAt(pos, { type: "text", text: content })
 		.unsetAllMarks()
@@ -147,7 +137,7 @@ export function createDropHandler(
 	endpoints: EndpointsConfig | undefined,
 	uploads: UploadsConfig | false | undefined
 ): (view: EditorView, event: DragEvent, slice: Slice, moved: boolean) => boolean {
-	return (view, event, slice, moved) => {
+	return (view, event, _slice, moved) => {
 		const isUpload = helper?.isUploadEvent?.(event) === true;
 
 		if (!moved && (panel.drag.type === "text" || isUpload)) {
@@ -162,15 +152,7 @@ export function createDropHandler(
 			if (!canInsertKirbyTag(view.state, coordinates.pos)) return true;
 
 			if (panel.drag.type === "text") {
-				// Process the dragText according to UUID configuration
-				const dragText = panel.drag.data as unknown as string;
-				handleTextDrop(
-					editorRef,
-					coordinates,
-					dragText,
-					endpoints || null,
-					panel
-				);
+				handleTextDrop(editorRef.value!, coordinates.pos, panel.drag.data as unknown as string, endpoints, panel);
 			} else if (event.dataTransfer?.files.length) {
 				uploadFiles(
 					editorRef,
@@ -205,16 +187,15 @@ function uploadFiles(
 	if (!editor) return;
 
 	const { from, to } = editor.state.selection;
-	const dropPosition = position;
 	const restore = () => editor.commands.setTextSelection({ from, to });
 
-	const options = buildUploadOptions(endpoints, uploads as UploadsConfig, panel, {
+	const options = buildUploadOptions(endpoints, uploads, panel, {
 		cancel: restore,
-		error: () => restore(),
+		error: restore,
 		done: (tags) => {
 			if (!tags.length) return;
 			editor.chain().focus()
-				.insertContentAt(dropPosition, { type: "text", text: tags.join(" ") })
+				.insertContentAt(position, { type: "text", text: tags.join(" ") })
 				.unsetAllMarks()
 				.run();
 		},

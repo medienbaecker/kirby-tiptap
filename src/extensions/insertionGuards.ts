@@ -23,22 +23,13 @@ const guardsKey = new PluginKey<boolean>("insertionGuards");
 const isMarkdownField = (state: EditorState): boolean =>
 	guardsKey.getState(state) === true;
 
-// HTML_RAW carries the g flag, so lastIndex has to be cleared before a test
-function containsRawHtml(text: string): boolean {
-	HTML_RAW.lastIndex = 0;
-	return HTML_RAW.test(text);
-}
-
 function touchesRawHtml($from: ResolvedPos, $to: ResolvedPos = $from): boolean {
 	if ($from.parent !== $to.parent) return false;
-
-	const text = textOf($from.parent);
-	if (!text.includes("<")) return false;
 
 	const from = posToCharIndex($from.parent, $from.parentOffset);
 	const to = posToCharIndex($to.parent, $to.parentOffset);
 
-	for (const match of text.matchAll(HTML_RAW)) {
+	for (const match of textOf($from.parent).matchAll(HTML_RAW)) {
 		const start = match.index as number;
 		const end = start + match[0].length;
 		if (from < end && to > start) return true;
@@ -127,18 +118,9 @@ export function canInsertKirbyTag(state: EditorState, pos?: number): boolean {
 	// No nested KirbyTags
 	const parent = $pos.parent;
 	const offset = $pos.parentOffset;
-	const ranges = findKirbyTagRanges(textOf(parent));
-	if (
-		ranges.some(([s, e]) => {
-			const from = charIndexToPos(parent, 0, s);
-			const to = charIndexToPos(parent, 0, e);
-			// The tag's first position is a valid insertion point (before it)
-			return offset > from && offset < to;
-		})
-	)
-		return false;
-
-	return true;
+	return !findKirbyTagRanges(textOf(parent)).some(
+		([start, end]) => offset > charIndexToPos(parent, 0, start) && offset < charIndexToPos(parent, 0, end)
+	);
 }
 
 /**
@@ -151,15 +133,10 @@ export const kirbyTagDisabledCheck = (editor: Editor): boolean =>
 /**
  * disabledCheck for text-formatting buttons (bold/italic/strike): disabled where
  * inline formatting doesn't belong. Not inside a KirbyTag, though — its text can
- * be formatted. Add future contexts to the list below.
+ * be formatted.
  */
-export const formattingDisabledCheck = (editor: Editor): boolean => {
-	const inCodeBlock =
-		editor.state.selection.$from.parent.type.spec.code === true;
-	const inInlineCode = editor.isActive("code");
-
-	return inCodeBlock || inInlineCode;
-};
+export const formattingDisabledCheck = (editor: Editor): boolean =>
+	editor.state.selection.$from.parent.type.spec.code === true || editor.isActive("code");
 
 export const rawHtmlDisabledCheck = (editor: Editor): boolean =>
 	isMarkdownField(editor.state) &&
@@ -185,7 +162,7 @@ export const InsertionGuards = Extension.create<InsertionGuardsOptions>({
 				// A shortcut, an input rule or a paste never asks the toolbar.
 				// Only additions are blocked, so a mark can still be toggled off
 				filterTransaction(tr, state) {
-					if (isMarkdownField(state) === false) return true;
+					if (!markdown) return true;
 
 					return tr.steps.every((step) => {
 						if (step instanceof AddMarkStep) {
@@ -199,24 +176,13 @@ export const InsertionGuards = Extension.create<InsertionGuardsOptions>({
 
 						if (step instanceof ReplaceAroundStep) {
 							const size = state.doc.content.size;
-							const touched: ProseMirrorNode[] = [];
+							let touched = false;
 
-							state.doc.nodesBetween(
-								Math.min(step.from, size),
-								Math.min(step.to, size),
-								(node) => {
-									touched.push(node);
-								}
-							);
+							state.doc.nodesBetween(Math.min(step.from, size), Math.min(step.to, size), (node) => {
+								touched ||= node.isTextblock && node.textContent.search(HTML_RAW) !== -1;
+							});
 
-							if (
-								touched.some(
-									(node) =>
-										node.isTextblock && containsRawHtml(node.textContent)
-								)
-							) {
-								return false;
-							}
+							return !touched;
 						}
 
 						return true;
