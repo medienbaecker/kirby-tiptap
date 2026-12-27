@@ -55,10 +55,11 @@ export default {
 
 .k-tiptap-pill-image {
 	position: absolute;
-	top: -2px;
+	inset-block: -2px;
 	inset-inline-start: 0;
 	inline-size: 1lh;
-	block-size: 1lh;
+	block-size: auto;
+	aspect-ratio: auto;
 	color: var(--pill-color-icon);
 	border-start-start-radius: var(--rounded-sm);
 	border-end-start-radius: var(--rounded-sm);

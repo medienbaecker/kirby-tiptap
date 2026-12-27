@@ -129,7 +129,7 @@ export default {
 	grid-area: content;
 	/* min-width: auto would let a wide source block stretch the field */
 	min-width: 0;
-	padding: .5rem;
+	padding: var(--input-padding-multiline);
 	outline: none;
 	width: 100%;
 	min-height: var(--tiptap-size);
@@ -163,7 +163,7 @@ export default {
 	white-space: pre-wrap;
 	word-wrap: break-word;
 	line-height: var(--leading-normal);
-	padding: .5rem;
+	padding: var(--input-padding-multiline);
 }
 
 /* Poor man's margin-trim  */
@@ -221,6 +221,14 @@ export default {
 
 .tiptap ul {
 	list-style-type: disc;
+}
+
+.tiptap ul ul {
+	list-style-type: circle;
+}
+
+.tiptap ul ul ul {
+	list-style-type: square;
 }
 
 .tiptap ol {
@@ -288,7 +296,7 @@ export default {
 	cursor: pointer;
 	height: 1px;
 	background-color: currentColor;
-	color: var(--color-gray-300);
+	color: var(--color-border);
 	margin: 1rem 0;
 	position: relative;
 	overflow: visible;
@@ -390,10 +398,9 @@ export default {
 .tiptap-kirbytag-in-selection .k-tiptap-pill-start::after {
 	content: '';
 	position: absolute;
-	top: -2px;
+	inset-block: -2px;
 	inset-inline-start: 0;
 	inline-size: 1lh;
-	block-size: 1lh;
 	background: var(--tiptap-selection);
 	border-start-start-radius: var(--rounded-sm);
 	border-end-start-radius: var(--rounded-sm);

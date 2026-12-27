@@ -190,6 +190,7 @@ export default {
 
 <style>
 .tiptap-toolbar {
+	--toolbar-size: calc(var(--height) - 1px);
 
 	/* Default styles */
 	border-bottom: 1px solid var(--toolbar-border);
