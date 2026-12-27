@@ -185,6 +185,8 @@ kirby tiptap:convert
 kirby tiptap:convert --page blog
 ```
 
+The command also converts every `writer` field on the top level of a blueprint, and every `textarea` field when the config sets `format` to `json`. The dry run lists them. To move such a field to `tiptap`, convert first and change its type afterwards.
+
 ## Options
 
 The field also takes Kirby's usual field options, such as `required`, `placeholder` and `maxlength`.
