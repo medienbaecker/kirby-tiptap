@@ -95,7 +95,7 @@ const openDialog = (editor: Editor, options: LinkDialogOptions): void => {
 				}
 
 				const { text } = parseKirbyTag(context.tagText, options.kirbytagAttributes);
-				editor.chain().focus().deleteRange(context.replaceRange).insertContent(text ? { type: "text", text } : "").run();
+				editor.chain().focus().insertContentAt(context.replaceRange, text ? { type: "text", text } : "").run();
 			},
 			submit: async (values: { href: string; [key: string]: string }) => {
 				if (!values.href) {
