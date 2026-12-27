@@ -329,7 +329,7 @@ export const Kirbytag = Node.create<KirbytagOptions>({
 	},
 
 	onBeforeCreate() {
-		const model = this.options.endpoints!.model!;
+		const model = this.options.endpoints?.model ?? "";
 		for (const [tag, item] of Object.entries(this.options.items ?? {})) {
 			const linked = target(tag, model, this.options.kirbytagAttributes);
 			if (linked) seedModelItem(linked.endpoint, linked.id, item);

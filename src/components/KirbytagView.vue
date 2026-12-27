@@ -20,7 +20,7 @@ export default {
 	computed: {
 		tag() {
 			const { endpoints, kirbytagAttributes } = this.extension.options;
-			return pill(this.node.attrs.text, endpoints.model, kirbytagAttributes);
+			return pill(this.node.attrs.text, endpoints?.model ?? "", kirbytagAttributes);
 		},
 	},
 
