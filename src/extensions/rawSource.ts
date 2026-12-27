@@ -1,4 +1,5 @@
 import { Mark, Node } from "@tiptap/core";
+import { tagsAsText } from "./codeBlock";
 
 const HTML_ATTRS = String.raw`(?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*)?`;
 
@@ -32,7 +33,7 @@ export const KirbytagRaw = Mark.create({
 export const RawSource = Node.create({
 	name: "rawSource",
 	group: "block",
-	content: "text*",
+	content: "inline*",
 	marks: "",
 	code: true,
 	defining: true,
@@ -51,6 +52,10 @@ export const RawSource = Node.create({
 
 	renderHTML() {
 		return ["pre", { "data-raw-source": "" }, 0];
+	},
+
+	addProseMirrorPlugins() {
+		return [tagsAsText(this.name)];
 	},
 
 	addKeyboardShortcuts() {
