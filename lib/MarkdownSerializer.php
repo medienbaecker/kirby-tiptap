@@ -129,7 +129,13 @@ class MarkdownSerializer
 	{
 		$parse = $inline ? MarkdownParser::parseInline(...) : MarkdownParser::parse(...);
 		$parsed = static::transform($parse($markdown, $buttons, $options));
-		return static::canonical($parsed['content'] ?? []) === static::canonical($doc['content'] ?? []);
+		$expected = [];
+		foreach ($doc['content'] ?? [] as $node) {
+			array_push($expected, ...(($node['type'] ?? null) === 'rawSource'
+				? static::transform($parse(static::renderNode($node, null, 0), $buttons, $options))['content'] ?? []
+				: [$node]));
+		}
+		return static::canonical($parsed['content'] ?? []) === static::canonical($expected);
 	}
 
 	private static function canonical(array $nodes): array

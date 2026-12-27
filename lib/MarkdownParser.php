@@ -369,7 +369,7 @@ class MarkdownParser
 					$out[] = $raw;
 					continue;
 				}
-				$out[] = ['type' => 'blockquote', 'content' => $this->wrap($this->blocks($this->resolve($element)))];
+				$out[] = ['type' => 'blockquote', 'content' => $this->wrap($this->blocks($this->resolve($element))) ?: [['type' => 'paragraph']]];
 				continue;
 			}
 
