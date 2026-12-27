@@ -42,6 +42,7 @@ Kirby::plugin('medienbaecker/tiptap', [
 		'tiptap/built-in/taskList' => __DIR__ . '/snippets/tiptap/taskList.php',
 		'tiptap/built-in/taskItem' => __DIR__ . '/snippets/tiptap/taskItem.php',
 		'tiptap/built-in/kirbyTag' => __DIR__ . '/snippets/tiptap/kirbyTag.php',
+		'tiptap/built-in/rawSource' => __DIR__ . '/snippets/tiptap/rawSource.php',
 		'tiptap/built-in/inline' => __DIR__ . '/snippets/tiptap/inline.php',
 	],
 	'fields' => [

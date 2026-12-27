@@ -30,6 +30,15 @@ class KirbyTagProcessor
 			$inCodeBlock = true;
 		}
 
+		if (($node['type'] ?? '') === 'rawSource') {
+			$source = implode(array_column($node['content'] ?? [], 'text'));
+			$node['attrs']['content'] = kirbytext(
+				$allowHtml ? $source : str_replace('<', '&lt;', $source),
+				['parent' => $parent]
+			);
+			return [$node];
+		}
+
 		if (isset($node['text'])) {
 			if (static::isCode($node, $inCodeBlock) === false) {
 				return static::renderText($node, $parent, $allowHtml);
