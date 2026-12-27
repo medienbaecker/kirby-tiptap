@@ -32,11 +32,11 @@ class KirbyTagProcessor
 
 		if (($node['type'] ?? '') === 'rawSource') {
 			$source = implode(array_column($node['content'] ?? [], 'text'));
-			$node['attrs']['content'] = kirbytext(
+			$html = kirbytext(
 				$allowHtml ? $source : str_replace('<', '&lt;', $source),
 				['parent' => $parent]
 			);
-			return [$node];
+			return [static::tagNode($html, null)];
 		}
 
 		if (isset($node['text'])) {
