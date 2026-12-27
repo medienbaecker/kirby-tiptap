@@ -100,7 +100,7 @@ class Validations
 
 	private static function visibleText(string $text): string
 	{
-		return preg_replace_callback('!(?=[^\]])(?=\([a-z0-9_-]+:)(\((?:[^()]+|(?1))*+\))!is', function ($match) {
+		return preg_replace_callback(MarkdownSerializer::KIRBYTAG, function ($match) {
 			try {
 				$tag = KirbyTag::parse($match[0]);
 			} catch (Throwable) {

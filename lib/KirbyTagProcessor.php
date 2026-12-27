@@ -80,8 +80,7 @@ class KirbyTagProcessor
 		$text = $node['text'];
 
 		// Split into literal-text and balanced KirbyTag segments
-		$regex = '!(?=[^\]])(?=\([a-z0-9_-]+:)(\((?:[^()]+|(?1))*+\))!isx';
-		$parts = preg_split($regex, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+		$parts = preg_split(MarkdownSerializer::KIRBYTAG, $text, -1, PREG_SPLIT_DELIM_CAPTURE);
 		$hasTag = $parts !== false && count($parts) > 1;
 
 		// Plain text without tags or URLs: leave as a text node so text.php escapes it.

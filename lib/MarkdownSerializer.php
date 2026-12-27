@@ -14,7 +14,6 @@ class MarkdownSerializer
 		'bold' => '**',
 		'italic' => '*',
 		'strike' => '~~',
-		'code' => '`',
 		'kirbytagRaw' => '',
 	];
 
@@ -36,13 +35,6 @@ class MarkdownSerializer
 		'codeBlock' => true,
 		'rawSource' => true,
 		'rawMarkdownTable' => true,
-	];
-
-	// code: true extensions; their text bypasses escaping
-	private const CODE_TYPES = [
-		'code' => true,
-		'codeBlock' => true,
-		'kirbytagRaw' => true,
 	];
 
 	private const HTML_ATTRS = '(?:\s(?:"[^"]*"|\'[^\']*\'|[^<>"\'])*)?';
@@ -103,7 +95,7 @@ class MarkdownSerializer
 	private const WS_CHARS = ' \t\n\r\f\x0B\x{00a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}';
 	private const WS = '[' . self::WS_CHARS . ']';
 
-	private const KIRBYTAG = '!(?=[^\]])(?=\([a-z0-9_-]+:)(\((?:[^()]+|(?1))*+\))!is';
+	public const KIRBYTAG = '!(?=[^\]])(?=\([a-z0-9_-]+:)(\((?:[^()]+|(?1))*+\))!is';
 
 	private const LEADING_MEDIA = '!^\s*(?=\((?:image|video):)(\((?:[^()]+|(?1))*+\))!is';
 
@@ -906,59 +898,18 @@ class MarkdownSerializer
 	private static function renderInline(array $nodes, ?array $parent, string $separator): string
 	{
 		$result = [];
-		$activeMarks = [];
-		$openingModes = [];
+		$active = [];
 		$reopenHtml = [];
-		$nodes = array_values($nodes);
-		$count = count($nodes);
 		$lineStart = ($parent['type'] ?? null) === 'paragraph';
 
 		foreach ($nodes as $i => $node) {
-			$next = $i < $count - 1 ? $nodes[$i + 1] : null;
-			$type = $node['type'] ?? null;
-			if ($type === null) {
-				continue;
-			}
-
-			if ($type !== 'text') {
-				$nodeMarkTypes = [];
-				foreach ($node['marks'] ?? [] as $mark) {
-					$nodeMarkTypes[$mark['type'] ?? ''] = true;
+			if ($node['type'] !== 'text') {
+				$content = implode('', array_reverse($active)) . static::renderNode($node, $parent, $i);
+				$active = [];
+				$lineStart = $node['type'] === 'hardBreak';
+				if ($content !== '' || $node['type'] === 'paragraph') {
+					$result[] = $content;
 				}
-				$reopen = [];
-				$reopenModes = [];
-				foreach ($activeMarks as $markType => $mark) {
-					if (isset($nodeMarkTypes[$markType])) {
-						$reopen[$markType] = $mark;
-						$reopenModes[$markType] = $openingModes[$markType] ?? 'markdown';
-					}
-				}
-
-				$before = '';
-				foreach (array_reverse(array_keys($activeMarks)) as $markType) {
-					$before .= static::markClosing($markType, $openingModes[$markType] ?? 'markdown');
-				}
-				$activeMarks = [];
-				$openingModes = [];
-
-				$content = static::renderNode($node, $parent, $i);
-				$lineStart = $type === 'hardBreak';
-				if ($content === '' && $before === '' && $type !== 'paragraph') {
-					continue;
-				}
-
-				// Hard breaks terminate marks instead of reopening them
-				$after = '';
-				if ($type !== 'hardBreak') {
-					foreach ($reopen as $markType => $mark) {
-						$mode = $reopenModes[$markType];
-						$openingModes[$markType] = $mode;
-						$after .= static::markOpening($markType, $mode);
-						$activeMarks[$markType] = $mark;
-					}
-				}
-
-				$result[] = $before . $content . $after;
 				continue;
 			}
 
@@ -975,279 +926,72 @@ class MarkdownSerializer
 				}
 			}
 
-			$currentMarks = [];
-			foreach ($node['marks'] ?? [] as $mark) {
-				if (isset($mark['type'])) {
-					$currentMarks[$mark['type']] = $mark;
-				}
-			}
+			$marks = static::marks($node);
+			$next = static::marks($nodes[$i + 1] ?? []);
+			$open = array_diff($marks, array_keys($active));
+			// Ending-here marks nest inner so delimiters cannot interleave
+			usort($open, fn ($a, $b) =>
+				[in_array($a, $next, true), self::MARK_RANKS[$b]] <=> [in_array($b, $next, true), self::MARK_RANKS[$a]]);
 
-			$marksToOpen = static::marksToOpen($activeMarks, $currentMarks, $next);
-			$marksToClose = static::marksToClose($currentMarks, $next);
-			$closingHere = array_values(array_filter(
-				$marksToClose,
-				fn ($markType) => isset($activeMarks[$markType])
-			));
-			// An active mark ending exactly where a new one opens: defer the
-			// old closings past the new ones so delimiters nest, not interleave
-			$crossed = $closingHere !== [] && $marksToOpen !== [];
-
-			$middleTrailing = '';
-			if ($marksToClose !== [] && $crossed === false) {
-				if (preg_match('/(' . self::WS . '+)$/u', $text, $match) === 1) {
-					$middleTrailing = $match[1];
-					$text = substr($text, 0, strlen($text) - strlen($middleTrailing));
-				}
-			}
-
-			if ($crossed === false) {
-				foreach (array_reverse($marksToClose) as $markType) {
-					if (isset($activeMarks[$markType]) === false) {
-						continue;
-					}
-					$text .= static::markClosing($markType, $openingModes[$markType] ?? 'markdown');
-					unset($activeMarks[$markType], $openingModes[$markType]);
-				}
-			}
+			// An active mark ending exactly where a new one opens: close the new
+			// one too and reopen it, so delimiters nest, not interleave
+			$crossed = $open !== [] && array_diff(array_keys($active), $next) !== [];
 
 			$leading = '';
-			if ($marksToOpen !== []) {
-				if (preg_match('/^(' . self::WS . '+)/u', $text, $match) === 1) {
-					$leading = $match[1];
-					$text = substr($text, strlen($leading));
-				}
+			if ($open !== [] && preg_match('/^' . self::WS . '+/u', $text, $match) === 1) {
+				$leading = $match[0];
+				$text = substr($text, strlen($leading));
 			}
 
-			foreach ($marksToOpen as $entry) {
-				$mode = isset($reopenHtml[$entry['type']]) ? 'html' : 'markdown';
-				if ($mode === 'markdown' && $entry['type'] === 'italic'
-					&& static::italicTouchesBold($nodes, $i, $result)
-				) {
-					$mode = 'underscore';
-				}
-				if ($mode === 'markdown' && $entry['type'] === 'code') {
-					$code = '';
-					for ($j = $i; isset($nodes[$j]) && static::hasMark($nodes[$j], 'code'); $j++) {
-						$code .= $nodes[$j]['text'] ?? '';
-					}
-					$mode = static::codeDelimiter($code);
-				}
-				$text = static::markOpening($entry['type'], $mode) . $text;
-				$openingModes[$entry['type']] = $mode;
-				unset($reopenHtml[$entry['type']]);
+			$opening = '';
+			foreach ($open as $mark) {
+				[$start, $end] = isset($reopenHtml[$mark])
+					? self::HTML_REOPEN[$mark]
+					: static::delimiters($mark, $nodes, $i, $result);
+				$opening = $start . $opening;
+				$ends[$mark] = $end;
+				unset($reopenHtml[$mark]);
+			}
+			foreach (array_reverse($open) as $mark) {
+				$active[$mark] = $ends[$mark];
 			}
 
-			if ($crossed === false) {
-				foreach (array_reverse($marksToOpen) as $entry) {
-					$activeMarks[$entry['type']] = $entry['mark'];
-				}
-			}
-
-			$text = $leading . $text;
-
+			$closing = array_diff(array_reverse(array_keys($active)), $crossed ? array_diff($next, $open) : $next);
 			if ($crossed) {
-				$nextMarkTypes = [];
-				foreach ($next['marks'] ?? [] as $mark) {
-					$nextMarkTypes[$mark['type'] ?? ''] = true;
-				}
-				foreach ($marksToOpen as $entry) {
-					if (isset($nextMarkTypes[$entry['type']], self::HTML_REOPEN[$entry['type']])) {
-						$reopenHtml[$entry['type']] = true;
-					}
-				}
-				$activeKeys = array_keys($activeMarks);
-				$lifo = $closingHere;
-				usort($lifo, fn ($a, $b) =>
-					array_search($b, $activeKeys, true) <=> array_search($a, $activeKeys, true));
-				$closeAtEnd = [
-					...array_map(fn ($entry) => $entry['type'], $marksToOpen),
-					...$lifo,
-				];
-			} else {
-				$closeAtEnd = static::marksToCloseAtEnd($activeMarks, $currentMarks, $next);
+				$reopenHtml += array_intersect_key(self::HTML_REOPEN, array_flip(array_intersect($open, $next)));
 			}
 
 			$trailing = '';
-			if ($closeAtEnd !== []) {
-				if (preg_match('/(' . self::WS . '+)$/u', $text, $match) === 1) {
-					$trailing = $match[1];
-					$text = substr($text, 0, strlen($text) - strlen($trailing));
-				}
+			if ($closing !== [] && preg_match('/' . self::WS . '+$/u', $text, $match) === 1) {
+				$trailing = $match[0];
+				$text = substr($text, 0, -strlen($trailing));
 			}
 
-			foreach ($closeAtEnd as $markType) {
-				$text .= static::markClosing($markType, $openingModes[$markType] ?? 'markdown');
-				unset($activeMarks[$markType], $openingModes[$markType]);
+			$text = $leading . $opening . $text;
+			foreach ($closing as $mark) {
+				$text .= $active[$mark];
+				unset($active[$mark]);
 			}
 
-			$text .= $trailing . $middleTrailing;
-			$result[] = $text;
+			$result[] = $text . $trailing;
 		}
 
 		return implode($separator, $result);
 	}
 
-	private static function marksToOpen(array $activeMarks, array $currentMarks, ?array $next): array
+	private static function marks(array $node): array
 	{
-		$open = [];
-		foreach ($currentMarks as $markType => $mark) {
-			$active = $activeMarks[$markType] ?? null;
-			if (
-				$active === null ||
-				static::attrsEqual($active['attrs'] ?? null, $mark['attrs'] ?? null) === false
-			) {
-				$open[] = ['type' => $markType, 'mark' => $mark];
-			}
-		}
-
-		if (count($open) <= 1) {
-			return $open;
-		}
-
-		$nextMarks = $next['marks'] ?? [];
-		$continues = function (string $markType, $attrs) use ($nextMarks): bool {
-			foreach ($nextMarks as $mark) {
-				if (($mark['type'] ?? null) === $markType && static::attrsEqual($mark['attrs'] ?? null, $attrs)) {
-					return true;
-				}
-			}
-			return false;
-		};
-
-		// Ending-here marks nest inner so delimiters cannot interleave
-		$byRankInnerFirst = function (array $a, array $b): int {
-			$rankA = self::MARK_RANKS[$a['type']] ?? PHP_INT_MAX;
-			$rankB = self::MARK_RANKS[$b['type']] ?? PHP_INT_MAX;
-			return $rankA !== $rankB ? $rankB <=> $rankA : strcmp($a['type'], $b['type']);
-		};
-
-		$ending = array_values(array_filter(
-			$open,
-			fn ($entry) => $continues($entry['type'], $entry['mark']['attrs'] ?? null) === false
-		));
-		$continuing = array_values(array_filter(
-			$open,
-			fn ($entry) => $continues($entry['type'], $entry['mark']['attrs'] ?? null)
-		));
-		usort($ending, $byRankInnerFirst);
-		usort($continuing, $byRankInnerFirst);
-
-		return [...$ending, ...$continuing];
+		return array_column($node['marks'] ?? [], 'type');
 	}
 
-	private static function marksToClose(array $currentMarks, ?array $next): array
+	private static function hasMark(array $node, string $type): bool
 	{
-		$close = [];
-		foreach ($currentMarks as $markType => $mark) {
-			if ($next === null) {
-				$close[] = $markType;
-				continue;
-			}
-			$found = false;
-			foreach ($next['marks'] ?? [] as $nextMark) {
-				if (
-					($nextMark['type'] ?? null) === $markType &&
-					static::attrsEqual($nextMark['attrs'] ?? null, $mark['attrs'] ?? null)
-				) {
-					$found = true;
-					break;
-				}
-			}
-			if ($found === false) {
-				$close[] = $markType;
-			}
-		}
-		return $close;
-	}
-
-	private static function marksToCloseAtEnd(array $activeMarks, array $currentMarks, ?array $next): array
-	{
-		$isLast = $next === null;
-		$nextNoMarks = $next !== null && empty($next['marks']);
-		$nextDifferent = false;
-		if ($next !== null && isset($next['marks'])) {
-			$nextMap = [];
-			foreach ($next['marks'] as $mark) {
-				if (isset($mark['type'])) {
-					$nextMap[$mark['type']] = $mark;
-				}
-			}
-			$nextDifferent = static::markSetsEqual($currentMarks, $nextMap) === false;
-		}
-
-		$close = [];
-		if ($isLast || $nextNoMarks || $nextDifferent) {
-			if ($next !== null && isset($next['marks'])) {
-				foreach (array_reverse($activeMarks, true) as $markType => $activeMark) {
-					$found = false;
-					foreach ($next['marks'] as $nextMark) {
-						if (
-							($nextMark['type'] ?? null) === $markType &&
-							static::attrsEqual($nextMark['attrs'] ?? null, $activeMark['attrs'] ?? null)
-						) {
-							$found = true;
-							break;
-						}
-					}
-					if ($found === false) {
-						$close[] = $markType;
-					}
-				}
-			} elseif ($isLast || $nextNoMarks) {
-				$close = array_reverse(array_keys($activeMarks));
-			}
-		}
-
-		return $close;
-	}
-
-	private static function markSetsEqual(array $a, array $b): bool
-	{
-		if (count($a) !== count($b)) {
-			return false;
-		}
-		foreach ($a as $markType => $mark) {
-			if (
-				isset($b[$markType]) === false ||
-				static::attrsEqual($mark['attrs'] ?? null, $b[$markType]['attrs'] ?? null) === false
-			) {
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private static function attrsEqual(mixed $a, mixed $b): bool
-	{
-		if ($a === $b) {
-			return true;
-		}
-		if (!$a || !$b) {
-			return false;
-		}
-		if (count($a) !== count($b)) {
-			return false;
-		}
-		foreach ($a as $key => $value) {
-			if (array_key_exists($key, $b) === false || $b[$key] !== $value) {
-				return false;
-			}
-		}
-		return true;
+		return in_array($type, static::marks($node), true);
 	}
 
 	private static function encodeText(string $text, array $node, ?array $parent): string
 	{
-		$insideCode = isset(self::CODE_TYPES[$parent['type'] ?? '']);
-		if ($insideCode === false) {
-			foreach ($node['marks'] ?? [] as $mark) {
-				if (isset(self::CODE_TYPES[$mark['type'] ?? ''])) {
-					$insideCode = true;
-					break;
-				}
-			}
-		}
-		if ($insideCode) {
+		if (($parent['type'] ?? null) === 'codeBlock' || array_intersect(static::marks($node), ['code', 'kirbytagRaw']) !== []) {
 			return $text;
 		}
 
@@ -1257,16 +1001,6 @@ class MarkdownSerializer
 		$text = preg_replace('/<(?=[\w\/!]|[^\s>]*(?:@|$))/', '&lt;', $text);
 		$text = preg_replace('/([\\\\`*_\[\]~])/', '\\\\$1', $text);
 		return preg_replace_callback('/\n([^\n]*)/', fn ($line) => "\n" . static::escapeBlockStart($line[1]), $text);
-	}
-
-	private static function hasMark(array $node, string $type): bool
-	{
-		foreach ($node['marks'] ?? [] as $mark) {
-			if (($mark['type'] ?? null) === $type) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -1294,40 +1028,28 @@ class MarkdownSerializer
 		return preg_match('/^' . self::WS . '/u', (string)($after['text'] ?? '')) !== 1;
 	}
 
-	private static function codeDelimiter(string $code): string
+	/**
+	 * The opening and closing delimiter of a mark that opens at the node
+	 */
+	private static function delimiters(string $mark, array $nodes, int $index, array $result): array
 	{
+		if ($mark === 'italic' && static::italicTouchesBold($nodes, $index, $result)) {
+			return ['_', '_'];
+		}
+
+		if ($mark !== 'code') {
+			return [self::MARK_DELIMITER[$mark], self::MARK_DELIMITER[$mark]];
+		}
+
+		$code = '';
+		for (; isset($nodes[$index]) && static::hasMark($nodes[$index], 'code'); $index++) {
+			$code .= $nodes[$index]['text'] ?? '';
+		}
 		$code = trim($code, " \t");
 		preg_match_all('/`+/', $code, $runs);
 		$delimiter = str_repeat('`', max(0, ...array_map('strlen', $runs[0] ?: [''])) + 1);
-		return $delimiter . (str_starts_with($code, '`') || str_ends_with($code, '`') ? ' ' : '');
-	}
-
-	private static function markOpening(string $markType, string $mode): string
-	{
-		if ($markType === 'code' && str_starts_with($mode, '`')) {
-			return $mode;
-		}
-		if ($mode === 'html') {
-			return self::HTML_REOPEN[$markType][0] ?? '';
-		}
-		if ($mode === 'underscore') {
-			return '_';
-		}
-		return self::MARK_DELIMITER[$markType] ?? '';
-	}
-
-	private static function markClosing(string $markType, string $mode): string
-	{
-		if ($markType === 'code' && str_starts_with($mode, '`')) {
-			return strrev($mode);
-		}
-		if ($mode === 'html') {
-			return self::HTML_REOPEN[$markType][1] ?? '';
-		}
-		if ($mode === 'underscore') {
-			return '_';
-		}
-		return self::MARK_DELIMITER[$markType] ?? '';
+		$space = str_starts_with($code, '`') || str_ends_with($code, '`') ? ' ' : '';
+		return [$delimiter . $space, $space . $delimiter];
 	}
 
 	private static function isEmptyOutput(string $markdown): bool
