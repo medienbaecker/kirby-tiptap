@@ -45,7 +45,7 @@
 					return {
 						...this.parent?.(),
 						Tab: () => {
-							if (!this.editor.isActive("codeBlock")) return false;
+							if (!this.editor.isActive("codeBlock") || !this.editor.state.selection.empty) return false;
 							this.editor.commands.insertContent("\t");
 							return true;
 						},
