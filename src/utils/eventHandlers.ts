@@ -91,7 +91,7 @@ export function createPasteHandler(
 		// Plain text with double line breaks? Create paragraphs
 		const content = processPlainTextParagraphs(plainText);
 		if (content) {
-			editorRef.value?.commands.insertContent(content);
+			editorRef.value?.commands.insertContent(content.content?.length === 1 ? content.content[0].content ?? [] : content);
 			event.preventDefault();
 			return true;
 		}

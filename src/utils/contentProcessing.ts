@@ -22,7 +22,8 @@ export function processPlainTextParagraphs(text: string): TiptapDocument | null 
 	if (typeof text !== "string") return null;
 
 	const normalized = text.replace(/\r\n?/g, "\n");
-	if (!normalized.includes("\n\n")) return null;
+	const breaksTag = findKirbyTagRanges(normalized).some(([start, end]) => normalized.slice(start, end).includes("\n"));
+	if (!normalized.includes("\n\n") && !breaksTag) return null;
 
 	const paragraphs = normalized
 		.split(/\n{2,}/) // Split on 2+ newlines
