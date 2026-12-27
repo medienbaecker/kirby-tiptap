@@ -4,7 +4,6 @@ import { Plugin, PluginKey, NodeSelection, TextSelection } from "@tiptap/pm/stat
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { Bold } from "@tiptap/extension-bold";
 import { Code } from "@tiptap/extension-code";
-import { CodeBlock } from "@tiptap/extension-code-block";
 import { Document } from "@tiptap/extension-document";
 import { HardBreak } from "@tiptap/extension-hard-break";
 import { Heading } from "@tiptap/extension-heading";
@@ -17,6 +16,7 @@ import { Strike } from "@tiptap/extension-strike";
 import { Text } from "@tiptap/extension-text";
 import { Dropcursor, Gapcursor, Selection, UndoRedo } from "@tiptap/extensions";
 import { Blockquote } from "../extensions/blockquote";
+import { CodeBlock } from "../extensions/codeBlock";
 import { FileDialog } from "../extensions/fileDialog";
 import { Highlights } from "../extensions/highlights";
 import { InlineEnter } from "../extensions/inlineEnter";
