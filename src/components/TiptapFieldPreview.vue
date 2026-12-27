@@ -12,7 +12,7 @@ import { Fragment, Node } from '@tiptap/pm/model';
 import FieldPreview from "@/mixins/forms/fieldPreview.js";
 import { h, render, watchEffect } from 'vue';
 import { findKirbyTagRanges, isPillTag } from '../utils/kirbyTags';
-import { pill } from '../utils/pill';
+import { pill, unescapeMarkdown } from '../utils/pill';
 import Pill from './Pill.vue';
 import { compileRegistry, withRegistry } from '../utils/registry';
 import { coreButtons, coreExtensions } from '../utils/coreExtensions';
@@ -77,15 +77,14 @@ const escapeHtml = (text) =>
 // to disagree with the one the site renders with
 const excerpt = (markdown) =>
 	escapeHtml(
-		markdown
+		unescapeMarkdown(markdown
 			.replace(/^```[\s\S]*?^```/gm, ' ')
 			.replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)/gm, '')
 			.replace(/^\s*([-*_])(\s*\1){2,}\s*$/gm, ' ')
 			.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
 			.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
 			.replace(/(\*\*|__|~~|`)(.+?)\1/g, '$2')
-			.replace(/(^|[^\\])[*_]([^*_]+)[*_]/g, '$1$2')
-			.replace(/\\([\\`*_{}[\]()>#+\-.!|~])/g, '$1')
+			.replace(/(^|[^\\])[*_]([^*_]+)[*_]/g, '$1$2'))
 			.replace(/\s+/g, ' ')
 			.trim()
 	);

@@ -23,6 +23,11 @@ const shortUrl = (text: string): string => {
 	return segments.length === 1 ? `${host}/${last}` : `${host}/…/${last}`;
 };
 
+/**
+ * Text as Markdown prints it, without the backslashes that escape its characters
+ */
+export const unescapeMarkdown = (text: string): string => text.replace(/\\([\\`*_{}[\]()>#+\-.!|~])/g, "$1");
+
 const webUrl = (value: string): string | undefined => (/^https?:\/\//.test(value) ? value : undefined);
 
 const plain = (html: string): string => new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
@@ -51,7 +56,8 @@ export const target = (
  * Pill props, the full text when the pill shortens it (for the title) and the link of a visual KirbyTag
  */
 export const pill = (text: string, model: string, attributes?: KirbytagsMap) => {
-	const { _type: type, uuid = "", href = "", value = "", text: label } = parseKirbyTag(text, attributes);
+	const { _type: type, uuid = "", href = "", value = "", text: storedLabel = "" } = parseKirbyTag(text, attributes);
+	const label = unescapeMarkdown(storedLabel);
 	const linked = target(text, model, attributes);
 	const item = linked ? modelItem(linked.endpoint, linked.id) : undefined;
 	const panelLink = item ? window.panel.url(item.link).toString() : undefined;
