@@ -37,34 +37,43 @@ export function wordListsToHtml(html: string): string {
 	if (!html.includes("mso-list")) return html;
 
 	const doc = new DOMParser().parseFromString(html, "text/html");
-	const lists: Element[] = [];
-	let previous: Element | null = null;
+	const open: { list: Element; level: number }[] = [];
 
 	for (const paragraph of Array.from(doc.querySelectorAll("p[style*='mso-list']"))) {
 		const level = Number(paragraph.getAttribute("style")!.match(/mso-list:[^;]*level(\d)/)?.[1]);
 		const marker = paragraph.querySelector("[style*='mso-list:Ignore']");
 		if (!level || !marker) continue;
 
-		if (paragraph.previousElementSibling !== previous) lists.length = 0;
-		const type = /^\(?[\da-z]+[.)]/i.test(marker.textContent!.trim()) ? "ol" : "ul";
+		const label = marker.textContent!.trim();
+		const type = /^\(?[\da-z]+[.)]/i.test(label) ? "ol" : "ul";
 		marker.remove();
 
-		lists.length = Math.min(lists.length, level);
-		if (lists.length === level && lists[level - 1].localName !== type) lists.length = level - 1;
+		if (paragraph.previousElementSibling !== open[0]?.list) open.length = 0;
+		while (open.length > 1 && open[open.length - 1].level > level) open.pop();
 
-		if (lists.length < level) {
+		let current = open[open.length - 1];
+		if (current?.level >= level) {
+			if (current.list.localName === type) {
+				current.level = level;
+			} else {
+				open.pop();
+				current = open[open.length - 1];
+			}
+		}
+
+		if (!current || current.level < level) {
 			const list = doc.createElement(type);
-			const parent = lists[lists.length - 1]?.lastElementChild;
-			if (parent) parent.append(list);
+			if (type === "ol" && parseInt(label) > 1) list.setAttribute("start", String(parseInt(label)));
+			if (current) current.list.lastElementChild!.append(list);
 			else paragraph.before(list);
-			lists.push(list);
+			current = { list, level };
+			open.push(current);
 		}
 
 		const item = doc.createElement("li");
 		item.append(...paragraph.childNodes);
-		lists[lists.length - 1].append(item);
+		current.list.append(item);
 		paragraph.remove();
-		previous = lists[0];
 	}
 
 	return doc.body.innerHTML;
