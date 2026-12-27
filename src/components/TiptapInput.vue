@@ -385,6 +385,10 @@ export default {
 	background: transparent;
 }
 
+.k-tiptap-input[data-disabled="true"] .k-tiptap-pill:not([data-theme]) {
+	--pill-color-back: light-dark(var(--color-gray-300), var(--color-gray-800));
+}
+
 .tiptap .k-tiptap-pill::selection,
 .tiptap .k-tiptap-pill *::selection {
 	background: transparent;
