@@ -76,7 +76,7 @@ export function useContent(
 	): TiptapDocument | string => {
 		// Handle non-string values (already parsed)
 		if (typeof value !== "string") {
-			return value;
+			return value ?? "";
 		}
 
 		try {
