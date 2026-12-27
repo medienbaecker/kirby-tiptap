@@ -386,12 +386,39 @@ class Converter
 
 			$editor = new Editor();
 			$editor->setContent($html);
-			$document = $editor->getDocument();
-
-			return json_encode($document);
+			return json_encode(static::wrapText($editor->getDocument()), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		} catch (\Exception $e) {
 			throw new \Exception("Failed to convert field '{$fieldName}': " . $e->getMessage());
 		}
+	}
+
+	/**
+	 * The editor wants paragraphs in list items and quotes, HTML also has bare text
+	 */
+	private static function wrapText(array $node): array
+	{
+		$content = [];
+		$open = false;
+
+		foreach ($node['content'] ?? [] as $child) {
+			if (in_array($node['type'], ['listItem', 'blockquote'], true) && in_array($child['type'], ['text', 'hardBreak'], true)) {
+				if ($open === false) {
+					$content[] = ['type' => 'paragraph', 'content' => []];
+				}
+				$content[array_key_last($content)]['content'][] = $child;
+				$open = true;
+				continue;
+			}
+
+			$content[] = static::wrapText($child);
+			$open = false;
+		}
+
+		if ($node['type'] === 'listItem' && ($content[0]['type'] ?? null) !== 'paragraph') {
+			array_unshift($content, ['type' => 'paragraph']);
+		}
+
+		return $content === [] ? $node : [...$node, 'content' => $content];
 	}
 
 	/**
