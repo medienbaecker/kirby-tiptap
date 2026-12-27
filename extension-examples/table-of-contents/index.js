@@ -54,7 +54,8 @@
 			if (nav.hidden) return;
 
 			const elements = headings.map(({ position }) => view.nodeDOM(position));
-			const line = parseFloat(getComputedStyle(elements[0]).scrollMarginTop) + 1;
+			const toolbar = nav.closest(".k-tiptap-input-wrapper").querySelector(".tiptap-toolbar");
+			const line = Math.max(toolbar?.getBoundingClientRect().bottom ?? 0, 0) + 40;
 			const index = elements.findLastIndex((element) => element.getBoundingClientRect().top <= line);
 
 			if (index === current) return;

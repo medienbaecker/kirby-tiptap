@@ -20,7 +20,11 @@
 }
 
 .k-tiptap-editor-container:has(> .table-of-contents) :is(h1, h2, h3, h4, h5, h6) {
-	scroll-margin-top: calc(var(--table-of-contents-top) + var(--spacing-3));
+	scroll-margin-top: var(--spacing-3);
+
+	.k-drawer & {
+		scroll-margin-top: calc(var(--toolbar-size) + 1px + var(--spacing-3));
+	}
 }
 
 .table-of-contents {
