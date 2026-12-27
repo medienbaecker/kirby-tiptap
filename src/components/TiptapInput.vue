@@ -340,6 +340,10 @@ export default {
 	font-family: var(--code-font-family);
 	font-size: var(--code-inline-font-size);
 	color: var(--color-text-dimmed);
+
+	&.ProseMirror-selectednode {
+		background-color: var(--tiptap-selection);
+	}
 }
 
 .tiptap .kirbytag+.kirbytag {

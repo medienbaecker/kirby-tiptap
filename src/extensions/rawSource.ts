@@ -82,6 +82,8 @@ export const RawSource = Node.create({
 		return {
 			Enter: () =>
 				inBlock() ? this.editor.commands.insertContent("\n") : false,
+			Backspace: () =>
+				inBlock() && this.editor.state.selection.$from.parent.content.size === 0 ? this.editor.commands.clearNodes() : false,
 			"Mod-Enter": () => (inBlock() ? exit() : false),
 			ArrowDown: () => {
 				if (inBlock() === false) return false;
