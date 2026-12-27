@@ -17,18 +17,14 @@ class MarkdownParser
 		's' => 'strike',
 	];
 
-
 	private const HEADINGS = ['h1' => 1, 'h2' => 2, 'h3' => 3, 'h4' => 4, 'h5' => 5, 'h6' => 6];
 
-	private const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'codeBlock',
-		'horizontalRule', 'bulletList', 'orderedList', 'taskList', 'rawSource'];
-
-	private const BUTTON_NODES = [
+	private const CONSTRUCTS = [
 		'blockquote' => 'blockquote',
-		'codeBlock' => 'codeBlock',
-		'bulletList' => 'bulletList',
-		'orderedList' => 'orderedList',
-		'horizontalRule' => 'horizontalRule',
+		'pre' => 'codeBlock',
+		'ul' => 'bulletList',
+		'ol' => 'orderedList',
+		'hr' => 'horizontalRule',
 	];
 
 	public function __construct(private ParsedownTree $parsedown) {}
@@ -38,7 +34,7 @@ class MarkdownParser
 		$parser = new static(static::parsedown(static::disabled($buttons), $options));
 		return [
 			'type' => 'doc',
-			'content' => $parser->wrap($parser->blocks($parser->parsedown->blocks($markdown))),
+			'content' => $parser->blocks($parser->parsedown->blocks($markdown)),
 		];
 	}
 
@@ -49,7 +45,7 @@ class MarkdownParser
 	public static function parseInline(string $markdown, array $buttons, array $options = []): array
 	{
 		$parser = new static(static::parsedown(static::disabled($buttons), $options));
-		$content = $parser->plain($parser->breaks($parser->decodeEntities($parser->inline($parser->parsedown->inlines($markdown)))));
+		$content = $parser->content($parser->parsedown->inlines($markdown));
 
 		return [
 			'type' => 'doc',
@@ -97,9 +93,9 @@ class MarkdownParser
 		if ($headings === false) {
 			$off['heading'] = true;
 		}
-		foreach ([...array_keys(self::BUTTON_NODES), 'bold', 'italic', 'strike', 'code', 'link'] as $name) {
+		foreach ([...self::CONSTRUCTS, 'bold', 'italic', 'strike', 'code', 'link'] as $name) {
 			if (isset($names[$name]) === false) {
-				$off[self::BUTTON_NODES[$name] ?? $name] = true;
+				$off[$name] = true;
 			}
 		}
 		return $off;
@@ -121,17 +117,6 @@ class MarkdownParser
 			is_array($handler) ? $handler['argument'] : ($element['text'] ?? '')
 		);
 		return is_array($resolved) ? $resolved : [];
-	}
-
-	private function source(array $element): ?string
-	{
-		return isset($element['_src']) ? rtrim((string)$element['_src']) : null;
-	}
-
-	private function rawBlock(array $element): ?array
-	{
-		$source = $this->source($element);
-		return $source === null ? null : $this->sourceBlock($source);
 	}
 
 	private function sourceBlock(string $source): array
@@ -199,6 +184,11 @@ class MarkdownParser
 			unset($nodes[$index]['_raw']);
 		}
 		return array_values($nodes);
+	}
+
+	private function content(array $elements): array
+	{
+		return $this->plain($this->breaks($this->decodeEntities($this->inline($elements))));
 	}
 
 	private function decodeEntities(array $nodes): array
@@ -346,47 +336,39 @@ class MarkdownParser
 			}
 
 			if ($name === 'p' || $name === null) {
-				$content = $this->plain($this->breaks($this->decodeEntities($this->inline($this->resolve($element)))));
+				$content = $this->content($this->resolve($element));
 				$out[] = ['type' => 'paragraph'] + ($content !== [] ? ['content' => $content] : []);
 				continue;
 			}
 
-			if (isset(self::HEADINGS[$name])) {
-				if (($this->off('heading') || isset($element['attributes'])) && ($raw = $this->rawBlock($element)) !== null) {
-					$out[] = $raw;
-					continue;
-				}
+			$level = self::HEADINGS[$name] ?? null;
+			$construct = $level === null ? self::CONSTRUCTS[$name] ?? null : 'heading';
+
+			if ($construct === null || $this->off($construct) || ($level !== null && isset($element['attributes']))) {
+				$out[] = $this->sourceBlock(rtrim($element['_src']));
+				continue;
+			}
+
+			if ($level !== null) {
 				$out[] = [
 					'type' => 'heading',
-					'attrs' => ['level' => self::HEADINGS[$name]],
-					'content' => $this->plain($this->breaks($this->decodeEntities($this->inline($this->resolve($element))))),
+					'attrs' => ['level' => $level],
+					'content' => $this->content($this->resolve($element)),
 				];
 				continue;
 			}
 
 			if ($name === 'blockquote') {
-				if ($this->off('blockquote') && ($raw = $this->rawBlock($element)) !== null) {
-					$out[] = $raw;
-					continue;
-				}
-				$out[] = ['type' => 'blockquote', 'content' => $this->wrap($this->blocks($this->resolve($element))) ?: [['type' => 'paragraph']]];
+				$out[] = ['type' => 'blockquote', 'content' => $this->blocks($this->resolve($element)) ?: [['type' => 'paragraph']]];
 				continue;
 			}
 
 			if ($name === 'hr') {
-				if ($this->off('horizontalRule') && ($raw = $this->rawBlock($element)) !== null) {
-					$out[] = $raw;
-					continue;
-				}
 				$out[] = ['type' => 'horizontalRule'];
 				continue;
 			}
 
 			if ($name === 'pre') {
-				if ($this->off('codeBlock') && ($raw = $this->rawBlock($element)) !== null) {
-					$out[] = $raw;
-					continue;
-				}
 				$code = $element['element'] ?? [];
 				$class = (string)($code['attributes']['class'] ?? '');
 				$text = (string)($code['text'] ?? '');
@@ -398,15 +380,9 @@ class MarkdownParser
 			}
 
 			if ($name === 'ul' || $name === 'ol') {
-				$construct = $name === 'ul' ? 'bulletList' : 'orderedList';
-				if ($this->off($construct) && ($raw = $this->rawBlock($element)) !== null) {
-					$out[] = $raw;
-					continue;
-				}
-
 				$items = [];
 				foreach ($element['elements'] ?? [] as $item) {
-					$inner = $this->wrap($this->blocks($this->resolve($item)));
+					$inner = $this->blocks($this->resolve($item));
 					$items[] = [
 						$inner !== [] ? $inner : [['type' => 'paragraph']],
 						(string)($item['handler']['argument'][0] ?? ''),
@@ -427,13 +403,6 @@ class MarkdownParser
 				}
 				continue;
 			}
-
-			if (($raw = $this->rawBlock($element)) !== null) {
-				$out[] = $raw;
-				continue;
-			}
-
-			$out[] = ['type' => 'paragraph', 'content' => $this->decodeEntities($this->inline($this->resolve($element)))];
 		}
 		return $out;
 	}
@@ -491,27 +460,6 @@ class MarkdownParser
 		}
 		$flush();
 
-		return $out;
-	}
-
-	private function wrap(array $nodes): array
-	{
-		$out = [];
-		$loose = [];
-		foreach ($nodes as $node) {
-			if (in_array($node['type'], self::BLOCK_TYPES, true)) {
-				if ($loose !== []) {
-					$out[] = ['type' => 'paragraph', 'content' => $loose];
-					$loose = [];
-				}
-				$out[] = $node;
-			} else {
-				$loose[] = $node;
-			}
-		}
-		if ($loose !== []) {
-			$out[] = ['type' => 'paragraph', 'content' => $loose];
-		}
 		return $out;
 	}
 }
