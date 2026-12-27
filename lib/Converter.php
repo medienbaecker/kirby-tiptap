@@ -397,11 +397,18 @@ class Converter
 	 */
 	private static function wrapText(array $node): array
 	{
+		if ($node['type'] === 'codeBlock') {
+			foreach ($node['content'] ?? [] as $key => $child) {
+				unset($node['content'][$key]['marks']);
+			}
+			return $node;
+		}
+
 		$content = [];
 		$open = false;
 
 		foreach ($node['content'] ?? [] as $child) {
-			if (in_array($node['type'], ['listItem', 'blockquote'], true) && in_array($child['type'], ['text', 'hardBreak'], true)) {
+			if (in_array($node['type'], ['doc', 'listItem', 'blockquote'], true) && in_array($child['type'], ['text', 'hardBreak'], true)) {
 				if ($open === false) {
 					$content[] = ['type' => 'paragraph', 'content' => []];
 				}
