@@ -248,7 +248,7 @@ export default {
 	margin-block-start: .25rem;
 }
 
-.tiptap ul[data-type="taskList"] li {
+.tiptap ul[data-type="taskList"] > li {
 	display: flex;
 	align-items: baseline;
 	gap: .5rem;
@@ -377,7 +377,7 @@ export default {
 	background: var(--tiptap-selection);
 }
 
-.tiptap:not(.ProseMirror-focused) ::selection {
+.tiptap[contenteditable="true"]:not(.ProseMirror-focused) ::selection {
 	background: transparent;
 }
 
